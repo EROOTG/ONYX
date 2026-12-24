@@ -13,7 +13,7 @@ local Packages = {
 
 function Core.Import(path)
     if cache[path] then return cache[path] end
-    local url = BASE .. path
+    local url = BASE .. path .. "?t=" .. tostring(os.time()) .. math.random(1000, 9999)
     local ok, src = pcall(function() return game:HttpGet(url) end)
     if not ok or type(src) ~= "string" or src == "" then
         error("[ONYX] fetch failed: " .. path)
