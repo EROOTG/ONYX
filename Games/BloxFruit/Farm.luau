@@ -12,15 +12,33 @@ local State = {
     FastAttack = false,
     KillAura = false,
     BringEnemies = false,
+    AutoSkills = false,
     AutoBuso = false,
     AutoKen = false,
+    AutoEquip = false,
+    AutoRetreat = false,
+    AutoRespawn = false,
     AutoLevel = false,
+    AutoNextIsland = false,
+    AutoBoss = false,
+    AutoMaterial = false,
     AutoChest = false,
+    AutoFruit = false,
+    AutoMastery = false,
+    AutoRaceV4 = false,
+    AutoSeaEvents = false,
+    AutoRaid = false,
+    AutoDungeon = false,
+    AutoMirage = false,
+    AutoPrehistoric = false,
+    AntiAFK = false,
     Range = 120,
     Delay = 0.12,
     TweenSpeed = 180,
     Island = "Bandits",
     Boss = "None",
+    Material = "Leather",
+    MasteryType = "Melee",
 }
 
 local ISLANDS = {
@@ -56,6 +74,17 @@ local BOSSES = {
     { name = "Soul Reaper", pos = Vector3.new(-9500, 180, 6100) },
 }
 
+local MATERIALS = {
+    { name = "Leather", pos = Vector3.new(1060, 16, 1540) },
+    { name = "Iron", pos = Vector3.new(-1240, 16, -200) },
+    { name = "Magic Brick", pos = Vector3.new(-4200, 145, 730) },
+    { name = "Scrap Metal", pos = Vector3.new(-4620, 28, -800) },
+    { name = "Bone", pos = Vector3.new(-9500, 180, 6100) },
+    { name = "Candy", pos = Vector3.new(-1800, 40, -11500) },
+    { name = "Ectoplasm", pos = Vector3.new(-5000, 320, -3000) },
+    { name = "Bones", pos = Vector3.new(-2700, 700, -4500) },
+}
+
 local islandLookup = {}
 local islandNames = {}
 for _, isl in ipairs(ISLANDS) do
@@ -68,6 +97,13 @@ local bossNames = { "None" }
 for _, b in ipairs(BOSSES) do
     bossLookup[b.name] = b
     table.insert(bossNames, b.name)
+end
+
+local materialLookup = {}
+local materialNames = {}
+for _, m in ipairs(MATERIALS) do
+    materialLookup[m.name] = m
+    table.insert(materialNames, m.name)
 end
 
 local function fireCommando(cmd, a, b)
@@ -186,6 +222,22 @@ local function checkAuras()
     end
 end
 
+local function useSkills()
+    if not State.AutoSkills then return end
+    local VirtualUser = game:GetService("VirtualUser")
+    for _, key in ipairs({ Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V, Enum.KeyCode.F }) do
+        pcall(function()
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton1(Vector2.new(0, 0))
+        end)
+        pcall(function()
+            game:GetService("VirtualInputManager"):SendKeyEvent(true, key, false, game)
+            task.wait(0.05)
+            game:GetService("VirtualInputManager"):SendKeyEvent(false, key, false, game)
+        end)
+    end
+end
+
 local function findQuestTargetPos()
     local myLv = getPlayerLevel()
     local best = ISLANDS[1]
@@ -218,7 +270,14 @@ local function startLoops(tab)
                 break
             end
 
-            if not State.FastAttack and not State.KillAura and not State.BringEnemies and not State.AutoLevel and not State.AutoChest then
+            if State.AntiAFK then
+                pcall(function()
+                    game:GetService("VirtualUser"):CaptureController()
+                    game:GetService("VirtualUser"):ClickButton1(Vector2.new(0, 0))
+                end)
+            end
+
+            if not (State.FastAttack or State.KillAura or State.BringEnemies or State.AutoLevel or State.AutoChest or State.AutoFruit or State.AutoBoss or State.AutoMaterial or State.AutoMastery or State.AutoRaceV4 or State.AutoSeaEvents or State.AutoRaid or State.AutoDungeon or State.AutoMirage or State.AutoPrehistoric) then
                 task.wait(0.15)
                 continue
             end
@@ -230,11 +289,35 @@ local function startLoops(tab)
             end
 
             if hum.Health <= 0 then
+                if State.AutoRespawn then
+                    task.wait(1)
+                    pcall(function() player:LoadCharacter() end)
+                end
                 task.wait(0.3)
                 continue
             end
 
+            if State.AutoRetreat and hum.Health / hum.MaxHealth < 0.25 then
+                teleportTo(Vector3.new(0, 100, 0), State.TweenSpeed)
+                task.wait(0.5)
+                continue
+            end
+
             checkAuras()
+            useSkills()
+
+            if State.AutoEquip then
+                local tool = char:FindFirstChildOfClass("Tool")
+                if not tool then
+                    local bp = player:FindFirstChild("Backpack")
+                    if bp then
+                        local firstTool = bp:FindFirstChildOfClass("Tool")
+                        if firstTool then
+                            pcall(function() hum:EquipTool(firstTool) end)
+                        end
+                    end
+                end
+            end
 
             if State.BringEnemies then
                 local enemies = getEnemies()
@@ -282,6 +365,22 @@ local function startLoops(tab)
                 end
             end
 
+            if State.AutoFruit then
+                local fruits = workspace:FindFirstChild("Fruits") or workspace:FindFirstChild("Fruit")
+                if fruits then
+                    for _, f in ipairs(fruits:GetChildren()) do
+                        if f:IsA("Model") or f:IsA("BasePart") then
+                            local pos = f:IsA("Model") and f:FindFirstChild("HumanoidRootPart") or f
+                            if pos then
+                                teleportTo(pos.Position, State.TweenSpeed)
+                                task.wait(0.2)
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+
             if State.AutoLevel then
                 local enemies = getEnemies()
                 local target = nil
@@ -308,6 +407,77 @@ local function startLoops(tab)
                     end
                 end
             end
+
+            if State.AutoBoss then
+                local b = bossLookup[State.Boss]
+                if b then
+                    teleportTo(b.pos, State.TweenSpeed)
+                    local enemies = getEnemies()
+                    for _, e in ipairs(enemies) do
+                        if string.find(string.lower(e.model.Name), string.lower(State.Boss), 1, true) then
+                            attackEnemy(e)
+                            break
+                        end
+                    end
+                end
+            end
+
+            if State.AutoMaterial then
+                local m = materialLookup[State.Material]
+                if m then
+                    teleportTo(m.pos, State.TweenSpeed)
+                    local enemies = getEnemies()
+                    for _, e in ipairs(enemies) do
+                        if e.dist <= State.Range then
+                            attackEnemy(e)
+                        end
+                    end
+                end
+            end
+
+            if State.AutoMastery then
+                local enemies = getEnemies()
+                if #enemies > 0 then
+                    local e = enemies[1]
+                    attackEnemy(e)
+                    useSkills()
+                end
+            end
+
+            if State.AutoRaceV4 then
+                teleportTo(Vector3.new(-4200, 145, 730), State.TweenSpeed)
+            end
+
+            if State.AutoSeaEvents then
+                local seaBeasts = workspace:FindFirstChild("SeaBeasts")
+                if seaBeasts then
+                    for _, sb in ipairs(seaBeasts:GetChildren()) do
+                        local root = sb:FindFirstChild("HumanoidRootPart")
+                        if root then
+                            teleportTo(root.Position, State.TweenSpeed)
+                            fireCommando("Attack", sb)
+                            break
+                        end
+                    end
+                end
+            end
+
+            if State.AutoRaid then
+                teleportTo(Vector3.new(-4620, 28, -800), State.TweenSpeed)
+                invokeCommF("RaidsUI")
+            end
+
+            if State.AutoDungeon then
+                teleportTo(Vector3.new(-9500, 180, 6100), State.TweenSpeed)
+            end
+
+            if State.AutoMirage then
+                teleportTo(Vector3.new(-4200, 145, 730), State.TweenSpeed)
+            end
+
+            if State.AutoPrehistoric then
+                teleportTo(Vector3.new(-16500, 30, 1000), State.TweenSpeed)
+            end
         end
     end)
 end
@@ -333,7 +503,11 @@ return {
             Default = false,
             Callback = function(v) State.BringEnemies = v end,
         })
-        UI.Element.Divider.new(combat)
+        UI.Element.Toggle.new(combat, {
+            Name = "Auto Skills (Z/X/C/V/F)",
+            Default = false,
+            Callback = function(v) State.AutoSkills = v end,
+        })
         UI.Element.Toggle.new(combat, {
             Name = "Auto Buso (Haki)",
             Default = false,
@@ -343,6 +517,21 @@ return {
             Name = "Auto Ken (Observation)",
             Default = false,
             Callback = function(v) State.AutoKen = v end,
+        })
+        UI.Element.Toggle.new(combat, {
+            Name = "Auto Equip Weapon",
+            Default = false,
+            Callback = function(v) State.AutoEquip = v end,
+        })
+        UI.Element.Toggle.new(combat, {
+            Name = "Auto Retreat Low HP",
+            Default = false,
+            Callback = function(v) State.AutoRetreat = v end,
+        })
+        UI.Element.Toggle.new(combat, {
+            Name = "Auto Respawn",
+            Default = false,
+            Callback = function(v) State.AutoRespawn = v end,
         })
         UI.Element.Slider.new(combat, {
             Name = "Attack Range",
@@ -367,6 +556,26 @@ return {
             Default = false,
             Callback = function(v) State.AutoChest = v end,
         })
+        UI.Element.Toggle.new(farm, {
+            Name = "Auto Collect Fruit",
+            Default = false,
+            Callback = function(v) State.AutoFruit = v end,
+        })
+        UI.Element.Toggle.new(farm, {
+            Name = "Auto Boss Farm",
+            Default = false,
+            Callback = function(v) State.AutoBoss = v end,
+        })
+        UI.Element.Toggle.new(farm, {
+            Name = "Auto Material Farm",
+            Default = false,
+            Callback = function(v) State.AutoMaterial = v end,
+        })
+        UI.Element.Toggle.new(farm, {
+            Name = "Auto Mastery",
+            Default = false,
+            Callback = function(v) State.AutoMastery = v end,
+        })
         UI.Element.Slider.new(farm, {
             Name = "Teleport Speed",
             Min = 40, Max = 350, Step = 10, Default = 180,
@@ -379,7 +588,7 @@ return {
             end,
         })
 
-        local tp = tab:Section("Teleport")
+        local tp = tab:Section("Teleport & Travel")
 
         UI.Element.Dropdown.new(tp, {
             Name = "Island",
@@ -433,6 +642,62 @@ return {
                     end
                 end
             end,
+        })
+
+        UI.Element.Divider.new(tp)
+
+        UI.Element.Dropdown.new(tp, {
+            Name = "Material",
+            Options = materialNames,
+            Default = "Leather",
+            Callback = function(v) State.Material = v end,
+        })
+        UI.Element.Button.new(tp, {
+            Name = "Teleport To Material",
+            Callback = function()
+                local m = materialLookup[State.Material]
+                if m then
+                    teleportTo(m.pos, State.TweenSpeed)
+                end
+            end,
+        })
+
+        local adv = tab:Section("Advanced Farming")
+
+        UI.Element.Toggle.new(adv, {
+            Name = "Auto Race V4",
+            Default = false,
+            Callback = function(v) State.AutoRaceV4 = v end,
+        })
+        UI.Element.Toggle.new(adv, {
+            Name = "Auto Sea Events",
+            Default = false,
+            Callback = function(v) State.AutoSeaEvents = v end,
+        })
+        UI.Element.Toggle.new(adv, {
+            Name = "Auto Raid",
+            Default = false,
+            Callback = function(v) State.AutoRaid = v end,
+        })
+        UI.Element.Toggle.new(adv, {
+            Name = "Auto Dungeon",
+            Default = false,
+            Callback = function(v) State.AutoDungeon = v end,
+        })
+        UI.Element.Toggle.new(adv, {
+            Name = "Auto Mirage Island",
+            Default = false,
+            Callback = function(v) State.AutoMirage = v end,
+        })
+        UI.Element.Toggle.new(adv, {
+            Name = "Auto Prehistoric",
+            Default = false,
+            Callback = function(v) State.AutoPrehistoric = v end,
+        })
+        UI.Element.Toggle.new(adv, {
+            Name = "Anti-AFK",
+            Default = false,
+            Callback = function(v) State.AntiAFK = v end,
         })
 
         startLoops(tab)
