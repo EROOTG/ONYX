@@ -1,6 +1,7 @@
 local BASE = "https://raw.githubusercontent.com/EROOTG/ONYX/main/"
+local API = "https://api.github.com/repos/EROOTG/ONYX/contents/Games/BloxFruit?t="
 
-local src, fetchErr = game:HttpGet(BASE .. "Core.luau?t=" .. tostring(os.time()))
+local src = game:HttpGet(BASE .. "Core.luau?t=" .. tostring(os.time()))
 local CoreChunk, compileErr = loadstring(src)
 if not CoreChunk then
     error("[ONYX] Core.luau compile fail: " .. tostring(compileErr))
@@ -16,12 +17,27 @@ local intro = UI.Intro.new({
     Version = "v1.0",
 })
 
+local function discoverTabs()
+    local ok, body = pcall(function()
+        return game:HttpGet(API .. tostring(os.time()))
+    end)
+    local list = {}
+    if ok and type(body) == "string" then
+        for name in string.gmatch(body, '"name"%s*:%s*"([^"]+%.luau)"') do
+            if not name:match("^_") and name ~= "init.luau" then
+                table.insert(list, name)
+            end
+        end
+    end
+    return list
+end
+
 task.spawn(function()
-    task.wait(0.3)
     intro:SetProgress(0.20, "Booting core...")
     task.wait(0.3)
-    intro:SetProgress(0.50, "Loading UI...")
-    task.wait(0.3)
+    intro:SetProgress(0.50, "Discovering tabs...")
+    local files = discoverTabs()
+    task.wait(0.2)
     intro:SetProgress(0.80, "Building interface...")
     task.wait(0.3)
     intro:SetProgress(1.00, "Ready.")
@@ -32,36 +48,39 @@ task.spawn(function()
         Title = "ONYX",
         Subtitle = "Blox Fruits",
         Version = "v1.0",
-        ToggleKey = Enum.KeyCode.RightShift,
     })
     getgenv().ONYX.Window = win
 
-    local main = win:MakeTab("Main")
-    local quick = main:Section("Quick Actions")
-    UI.Element.Input.new(quick, { Name = "Redeem Code", Placeholder = "code..." })
-    UI.Element.Button.new(quick, { Name = "Teleport Home" })
-    UI.Element.Button.new(quick, { Name = "Rejoin" })
+    local modules = {}
+    for _, filename in ipairs(files) do
+        local okMod, mod = pcall(Core.Import, "Games/BloxFruit/" .. filename)
+        if okMod and type(mod) == "table" then
+            local tabName = mod.Name or filename:gsub("%.luau$", "")
+            local order = mod.Order or 999
+            table.insert(modules, {
+                name = tabName,
+                order = order,
+                mod = mod,
+                file = filename,
+            })
+        end
+    end
 
-    local account = main:Section("Account")
-    UI.Element.Label.new(account, { Name = "Level", Value = "1500" })
-    UI.Element.Label.new(account, { Name = "Beli", Value = "$1,200,000" })
-    UI.Element.Label.new(account, { Name = "Fragments", Value = "250" })
+    table.sort(modules, function(a, b)
+        if a.order == b.order then return a.name < b.name end
+        return a.order < b.order
+    end)
 
-    local farm = win:MakeTab("Farm")
-    local combat = farm:Section("Combat")
-    UI.Element.Toggle.new(combat, { Name = "Fast Attack" })
-    UI.Element.Toggle.new(combat, { Name = "Kill Aura" })
-    UI.Element.Toggle.new(combat, { Name = "Bring Enemies" })
-    UI.Element.Divider.new(combat)
-    UI.Element.Slider.new(combat, { Name = "Range", Min = 10, Max = 500, Step = 5, Default = 100 })
-
-    local config = win:MakeTab("Config")
-    local settings = config:Section("Settings")
-    UI.Element.Keybind.new(settings, { Name = "Toggle Key", Default = Enum.KeyCode.RightShift })
-    UI.Element.Dropdown.new(settings, { Name = "Theme", Options = { "Light", "Dark" }, Default = "Light" })
-    UI.Element.Button.new(settings, { Name = "Save Config" })
-    UI.Element.Button.new(settings, { Name = "Reset Config" })
+    for _, entry in ipairs(modules) do
+        local tab = win:MakeTab(entry.name)
+        local mod = entry.mod
+        if type(mod.Build) == "function" then
+            pcall(mod.Build, tab, UI, Core, win)
+        elseif type(mod) == "function" then
+            pcall(mod, tab, UI, Core, win)
+        end
+    end
 
     win:SetStatus("Connected", "success")
-    print("[ONYX] UI ready")
+    print("[ONYX] UI ready, tabs:", #modules)
 end)
