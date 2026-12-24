@@ -71,16 +71,20 @@ for _, b in ipairs(BOSSES) do
 end
 
 local function fireCommando(cmd, ...)
-    if Commando then
-        pcall(function() Commando:FireServer(cmd, ...) end)
-    end
+    if not Commando then return end
+    local args = { ... }
+    pcall(function()
+        Commando:FireServer(cmd, table.unpack(args))
+    end)
 end
 
 local function invokeCommF(cmd, ...)
-    if CommF then
-        local ok, res = pcall(function() return CommF_:InvokeServer(cmd, ...) end)
-        if ok then return res end
-    end
+    if not CommF then return nil end
+    local args = { ... }
+    local ok, res = pcall(function()
+        return CommF_:InvokeServer(cmd, table.unpack(args))
+    end)
+    if ok then return res end
     return nil
 end
 
@@ -195,10 +199,27 @@ local function findQuestTargetPos()
     return best
 end
 
-local function startLoops()
+local started = false
+
+local function startLoops(tab)
+    if started then return end
+    started = true
+
+    if getgenv().ONYX_FarmToken then
+        getgenv().ONYX_FarmToken.alive = false
+    end
+    local token = { alive = true }
+    getgenv().ONYX_FarmToken = token
+
     task.spawn(function()
-        while true do
+        while token.alive do
             task.wait(State.Delay)
+
+            if not tab.Page or not tab.Page.Parent then
+                token.alive = false
+                break
+            end
+
             if not State.FastAttack and not State.KillAura and not State.BringEnemies and not State.AutoLevel and not State.AutoChest then
                 task.wait(0.15)
                 continue
@@ -416,6 +437,6 @@ return {
             end,
         })
 
-        startLoops()
+        startLoops(tab)
     end,
 }
