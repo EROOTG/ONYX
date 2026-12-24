@@ -2,6 +2,7 @@ local Packages = ...
 local Theme = Packages.Bundles:Import("UI/Theme.luau")
 
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 
@@ -107,6 +108,63 @@ local function stroke(inst, c, t, tr)
     return s
 end
 
+local function drawMinusIcon(parent, color)
+    local line = frame(parent, {
+        Size = UDim2.new(0, 10, 0, 2),
+        Position = UDim2.new(0.5, -5, 0.5, -1),
+        BackgroundColor3 = color or Theme.Colors.TextDim,
+        ZIndex = 5,
+    })
+    corner(line, 1)
+    return line
+end
+
+local function drawCloseIcon(parent, color)
+    local c = color or Theme.Colors.TextDim
+    local a = frame(parent, {
+        Size = UDim2.new(0, 10, 0, 2),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        BackgroundColor3 = c,
+        Rotation = 45,
+        ZIndex = 5,
+    })
+    corner(a, 1)
+    local b = frame(parent, {
+        Size = UDim2.new(0, 10, 0, 2),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        BackgroundColor3 = c,
+        Rotation = -45,
+        ZIndex = 5,
+    })
+    corner(b, 1)
+    return a, b
+end
+
+local function drawChevron(parent, color)
+    local c = color or Theme.Colors.TextDim
+    local left = frame(parent, {
+        Size = UDim2.new(0, 5, 0, 1.5),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, -2.5, 0.5, 0),
+        BackgroundColor3 = c,
+        Rotation = 40,
+        ZIndex = 6,
+    })
+    local right = frame(parent, {
+        Size = UDim2.new(0, 5, 0, 1.5),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 2.5, 0.5, 0),
+        BackgroundColor3 = c,
+        Rotation = -40,
+        ZIndex = 6,
+    })
+    corner(left, 1)
+    corner(right, 1)
+    return left, right
+end
+
 function Window.new(opts)
     opts = opts or {}
     local self = setmetatable({}, Window)
@@ -114,6 +172,8 @@ function Window.new(opts)
     self._activeTab = nil
     self._connections = {}
     self._visible = true
+    self._destroyed = false
+    self._heartbeat = nil
 
     local W = opts.Size and opts.Size.X or Theme.Size.WindowWidth
     local H = opts.Size and opts.Size.Y or Theme.Size.WindowHeight
@@ -138,8 +198,20 @@ function Window.new(opts)
         ZIndex = 1,
     })
     corner(root, Theme.Radius.Window)
-    stroke(root, Theme.Colors.Stroke, 1, 0.3)
+
+    local rootStroke = stroke(root, Theme.Colors.Accent, 2, 0)
+    local rootStrokeGrad = Instance.new("UIGradient")
+    rootStrokeGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Theme.Colors.Accent),
+        ColorSequenceKeypoint.new(0.5, Theme.Colors.AccentLight),
+        ColorSequenceKeypoint.new(1, Theme.Colors.Accent),
+    })
+    rootStrokeGrad.Rotation = 0
+    rootStrokeGrad.Parent = rootStroke
+
     self.Root = root
+    self.RootStroke = rootStroke
+    self.RootStrokeGrad = rootStrokeGrad
 
     tween(root, { Size = UDim2.new(0, W, 0, H) }, 0.20, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
@@ -182,16 +254,15 @@ function Window.new(opts)
         ZIndex = 3,
     })
     corner(closeBtn, Theme.Radius.Small)
-    lbl(closeBtn, {
-        Text = "×",
-        Size = UDim2.new(1, 0, 1, 0),
-        TextSize = 18,
-        TextColor3 = Theme.Colors.TextDim,
-        TextXAlignment = Enum.TextXAlignment.Center,
-        ZIndex = 4,
-    })
+    drawCloseIcon(closeBtn, Theme.Colors.TextDim)
+    closeBtn.MouseEnter:Connect(function()
+        tween(closeBtn, { BackgroundColor3 = Theme.Colors.Danger }, Theme.Anim.Fast)
+    end)
+    closeBtn.MouseLeave:Connect(function()
+        tween(closeBtn, { BackgroundColor3 = Theme.Colors.Surface2 }, Theme.Anim.Fast)
+    end)
     table.insert(self._connections, closeBtn.MouseButton1Click:Connect(function()
-        self:SetVisible(false)
+        self:Destroy()
     end))
 
     local minBtn = btn(titleBar, {
@@ -202,14 +273,13 @@ function Window.new(opts)
         ZIndex = 3,
     })
     corner(minBtn, Theme.Radius.Small)
-    lbl(minBtn, {
-        Text = "−",
-        Size = UDim2.new(1, 0, 1, 0),
-        TextSize = 18,
-        TextColor3 = Theme.Colors.TextDim,
-        TextXAlignment = Enum.TextXAlignment.Center,
-        ZIndex = 4,
-    })
+    drawMinusIcon(minBtn, Theme.Colors.TextDim)
+    minBtn.MouseEnter:Connect(function()
+        tween(minBtn, { BackgroundColor3 = Theme.Colors.Surface3 }, Theme.Anim.Fast)
+    end)
+    minBtn.MouseLeave:Connect(function()
+        tween(minBtn, { BackgroundColor3 = Theme.Colors.Surface2 }, Theme.Anim.Fast)
+    end)
     table.insert(self._connections, minBtn.MouseButton1Click:Connect(function()
         self:SetVisible(false)
     end))
@@ -284,17 +354,109 @@ function Window.new(opts)
     self.StatusLabel = statusText
 
     self:_setupDrag(titleBar)
-
-    if opts.ToggleKey then
-        table.insert(self._connections, UserInputService.InputBegan:Connect(function(input, gp)
-            if gp then return end
-            if input.KeyCode == opts.ToggleKey then
-                self:SetVisible(not self.Root.Visible)
-            end
-        end))
-    end
+    self:_setupFab(gui)
+    self:_startBorderSweep()
 
     return self
+end
+
+function Window:_startBorderSweep()
+    local conn = RunService.Heartbeat:Connect(function(dt)
+        if self._destroyed or not self.RootStrokeGrad then return end
+        self.RootStrokeGrad.Rotation = (self.RootStrokeGrad.Rotation + 120 * dt) % 360
+    end)
+    self._heartbeat = conn
+end
+
+function Window:_setupFab(gui)
+    local fab = btn(gui, {
+        Name = "FloatingToggle",
+        Size = UDim2.new(0, 46, 0, 46),
+        Position = UDim2.new(0, 20, 0, 20),
+        BackgroundColor3 = Color3.fromRGB(22, 22, 26),
+        ZIndex = 10,
+    })
+    fab.Text = ""
+    corner(fab, 12)
+    stroke(fab, Theme.Colors.Accent, 1.5, 0.3)
+
+    local oRing = frame(fab, {
+        Size = UDim2.new(0, 20, 0, 20),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        BackgroundTransparency = 1,
+        ZIndex = 11,
+    })
+    corner(oRing, 10)
+    local oStroke = Instance.new("UIStroke")
+    oStroke.Thickness = 3
+    oStroke.Color = Theme.Colors.Accent
+    oStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    oStroke.Parent = oRing
+
+    local oGrad = Instance.new("UIGradient")
+    oGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Theme.Colors.Accent),
+        ColorSequenceKeypoint.new(0.5, Theme.Colors.AccentLight),
+        ColorSequenceKeypoint.new(1, Theme.Colors.Accent),
+    })
+    oGrad.Parent = oStroke
+
+    local core = frame(fab, {
+        Size = UDim2.new(0, 6, 0, 6),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        BackgroundColor3 = Theme.Colors.AccentLight,
+        ZIndex = 12,
+    })
+    corner(core, 3)
+
+    self.Fab = fab
+    self.FabGrad = oGrad
+
+    local fabDragging = false
+    local fabStartPos = nil
+    local fabStartInput = nil
+    local moved = false
+
+    table.insert(self._connections, fab.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            fabDragging = true
+            moved = false
+            fabStartPos = fab.Position
+            fabStartInput = input
+        end
+    end))
+
+    table.insert(self._connections, UserInputService.InputChanged:Connect(function(input)
+        if fabDragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - fabStartInput.Position
+            if delta.Magnitude > 5 then moved = true end
+            if moved then
+                fab.Position = UDim2.new(
+                    fabStartPos.X.Scale, fabStartPos.X.Offset + delta.X,
+                    fabStartPos.Y.Scale, fabStartPos.Y.Offset + delta.Y
+                )
+            end
+        end
+    end))
+
+    table.insert(self._connections, UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            if fabDragging and not moved then
+                self:SetVisible(not self._visible)
+            end
+            fabDragging = false
+        end
+    end))
+
+    table.insert(self._connections, RunService.Heartbeat:Connect(function(dt)
+        if self._destroyed or not oGrad then return end
+        oGrad.Rotation = (oGrad.Rotation + 140 * dt) % 360
+    end))
 end
 
 function Window:_setupDrag(handle)
@@ -367,6 +529,12 @@ function Window:_selectTab(tab)
 end
 
 function Window:Destroy()
+    if self._destroyed then return end
+    self._destroyed = true
+    if self._heartbeat then
+        pcall(function() self._heartbeat:Disconnect() end)
+        self._heartbeat = nil
+    end
     for _, c in ipairs(self._connections) do
         pcall(function() c:Disconnect() end)
     end
@@ -453,7 +621,7 @@ function Tab:_setActive(active)
     if active then
         self.Page.Visible = true
         tween(self.Button, { BackgroundColor3 = Theme.Colors.Accent }, Theme.Anim.Fast)
-        tween(self.Label, { TextColor3 = Theme.Colors.Text }, Theme.Anim.Fast)
+        tween(self.Label, { TextColor3 = Theme.Colors.Surface }, Theme.Anim.Fast)
     else
         self.Page.Visible = false
         tween(self.Button, { BackgroundColor3 = Theme.Colors.Surface }, Theme.Anim.Fast)
@@ -872,16 +1040,14 @@ function Element.Dropdown.new(section, opts)
         TextTruncate = Enum.TextTruncate.AtEnd,
     })
 
-    lbl(header, {
+    local arrowBox = frame(header, {
         Name = "Arrow",
-        Text = "▾",
-        Size = UDim2.new(0, 16, 1, 0),
-        Position = UDim2.new(1, -16, 0, 0),
-        TextSize = 12,
-        TextColor3 = Theme.Colors.TextDim,
-        TextXAlignment = Enum.TextXAlignment.Center,
+        Size = UDim2.new(0, 14, 0, 14),
+        Position = UDim2.new(1, -22, 0.5, -7),
+        BackgroundTransparency = 1,
         ZIndex = 6,
     })
+    drawChevron(arrowBox, Theme.Colors.TextDim)
 
     local optionsContainer = frame(row, {
         Name = "Options",
