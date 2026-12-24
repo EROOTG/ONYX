@@ -1,6 +1,11 @@
 local BASE = "https://raw.githubusercontent.com/EROOTG/ONYX/main/"
 
-local Core = loadstring(game:HttpGet(BASE .. "Core.luau"))()
+local src, fetchErr = game:HttpGet(BASE .. "Core.luau?t=" .. tostring(os.time()))
+local CoreChunk, compileErr = loadstring(src)
+if not CoreChunk then
+    error("[ONYX] Core.luau compile fail: " .. tostring(compileErr))
+end
+local Core = CoreChunk()
 local UI = Core.Import("UI/init.luau")
 
 getgenv().ONYX = { UI = UI, Core = Core }
