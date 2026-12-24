@@ -70,19 +70,17 @@ for _, b in ipairs(BOSSES) do
     table.insert(bossNames, b.name)
 end
 
-local function fireCommando(cmd, ...)
+local function fireCommando(cmd, a, b)
     if not Commando then return end
-    local args = { ... }
     pcall(function()
-        Commando:FireServer(cmd, table.unpack(args))
+        Commando:FireServer(cmd, a, b)
     end)
 end
 
-local function invokeCommF(cmd, ...)
+local function invokeCommF(cmd, a, b)
     if not CommF then return nil end
-    local args = { ... }
     local ok, res = pcall(function()
-        return CommF_:InvokeServer(cmd, table.unpack(args))
+        return CommF_:InvokeServer(cmd, a, b)
     end)
     if ok then return res end
     return nil
