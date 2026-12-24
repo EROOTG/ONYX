@@ -1,4 +1,4 @@
-local BASE = "https://raw.githubusercontent.com/USER/REPO/main/"
+local BASE = "https://raw.githubusercontent.com/EROOTG/ONYX/main/"
 
 local Core = loadstring(game:HttpGet(BASE .. "Core.luau"))()
 local UI = Core.Import("UI/init.luau")
