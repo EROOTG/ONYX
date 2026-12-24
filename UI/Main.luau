@@ -144,25 +144,31 @@ end
 
 local function drawChevron(parent, color)
     local c = color or Theme.Colors.TextDim
-    local left = frame(parent, {
-        Size = UDim2.new(0, 5, 0, 1.5),
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, -2.5, 0.5, 0),
-        BackgroundColor3 = c,
-        Rotation = 40,
+    local box = frame(parent, {
+        Size = UDim2.new(0, 12, 0, 12),
+        Position = UDim2.new(1, -22, 0.5, -6),
+        BackgroundTransparency = 1,
         ZIndex = 6,
     })
-    local right = frame(parent, {
-        Size = UDim2.new(0, 5, 0, 1.5),
+    local left = frame(box, {
+        Size = UDim2.new(0, 6, 0, 1.5),
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 2.5, 0.5, 0),
+        Position = UDim2.new(0.25, 0, 0.5, 0),
         BackgroundColor3 = c,
-        Rotation = -40,
+        Rotation = 45,
         ZIndex = 6,
     })
     corner(left, 1)
+    local right = frame(box, {
+        Size = UDim2.new(0, 6, 0, 1.5),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.75, 0, 0.5, 0),
+        BackgroundColor3 = c,
+        Rotation = -45,
+        ZIndex = 6,
+    })
     corner(right, 1)
-    return left, right
+    return box, left, right
 end
 
 function Window.new(opts)
@@ -1130,6 +1136,11 @@ function Element.Dropdown:_openDropdown()
     if self._open then return end
     self._open = true
     tween(self.OptionsContainer, { Size = UDim2.new(1, 0, 0, self._optionsHeight) }, Theme.Anim.Fast)
+end
+
+function Element.Dropdown:_updateArrow()
+    local rot = self._open and 180 or 0
+    tween(self.ArrowBox, { Rotation = rot }, Theme.Anim.Fast)
 end
 
 function Element.Dropdown:_close()
