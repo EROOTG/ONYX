@@ -3,7 +3,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local WindSetup = {}
 
-local WIND_URL = "https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua"
+local WIND_URL = "https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"
 
 function WindSetup.Load()
     if getgenv().ONYX_WindUI then
