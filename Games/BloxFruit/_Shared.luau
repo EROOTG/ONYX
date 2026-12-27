@@ -13,13 +13,20 @@ local CommF = Remotes and Remotes:FindFirstChild(Data.Remotes.CommF)
 local Commando = Remotes and Remotes:FindFirstChild(Data.Remotes.Commando)
 
 local Shared = {}
-
 Shared.Data = Data
 Shared.ISLANDS = Data.Islands
 Shared.BOSSES = Data.Bosses
 Shared.MATERIALS = Data.Materials
 Shared.MASTERY_POS = Data.MasteryPos
 Shared.SEA_UNLOCK = Data.SeaUnlock
+
+local Net = nil
+task.spawn(function()
+    local mods = ReplicatedStorage:WaitForChild("Modules", 10)
+    if mods then
+        Net = mods:WaitForChild("Net", 10)
+    end
+end)
 
 function Shared.getCharacter()
     local char = player.Character
@@ -34,6 +41,15 @@ function Shared.getPlayerLevel()
         if lv and lv:IsA("ValueBase") then return lv.Value end
     end
     return 1
+end
+
+function Shared.getPoints()
+    local data = player:FindFirstChild("Data")
+    if data then
+        local p = data:FindFirstChild("Points")
+        if p and p:IsA("ValueBase") then return p.Value end
+    end
+    return 0
 end
 
 function Shared.fireCommando(cmd, a, b)
@@ -145,6 +161,55 @@ function Shared.attackEnemy(enemy)
     end
 end
 
+function Shared.fastAttack()
+    local char, hrp = Shared.getCharacter()
+    if not char or not hrp then return end
+    local tool = char:FindFirstChildOfClass("Tool")
+    if not tool then return end
+    local tip = string.lower(tostring(tool.ToolTip or ""))
+    if tip ~= "melee" and tip ~= "sword" and tip ~= "blox fruit" then return end
+
+    local enemies = Shared.getEnemies(hrp.Position, 1000)
+    local targetPart = enemies[1] and enemies[1].root or nil
+
+    if Net then
+        local attackRemote = Net:FindFirstChild("RE/RegisterAttack")
+        local hitRemote = Net:FindFirstChild("RE/RegisterHit")
+        if attackRemote then
+            pcall(function() attackRemote:FireServer(0.01) end)
+        end
+        if hitRemote and targetPart then
+            local hitList = {}
+            for i = 1, math.min(#enemies, 2) do
+                table.insert(hitList, enemies[i].root)
+            end
+            pcall(function() hitRemote:FireServer(targetPart, hitList) end)
+        end
+    end
+
+    if tool:FindFirstChild("LeftClickRemote") then
+        local direction = targetPart and (targetPart.Position - hrp.Position).Unit or hrp.CFrame.LookVector
+        pcall(function() tool.LeftClickRemote:FireServer(direction, 1) end)
+    end
+end
+
+function Shared.autoStats(statNames, amount)
+    if not CommF then return end
+    local map = {
+        Melee = "Melee",
+        Defense = "Defense",
+        Sword = "Sword",
+        Gun = "Gun",
+        Fruit = "Demon Fruit",
+    }
+    for _, name in ipairs(statNames) do
+        local apiName = map[name]
+        if apiName then
+            pcall(function() CommF_:InvokeServer("AddPoint", apiName, amount or 1) end)
+        end
+    end
+end
+
 function Shared.useSkills()
     local keys = { Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V, Enum.KeyCode.F }
     for _, key in ipairs(keys) do
@@ -159,11 +224,14 @@ function Shared.useSkills()
 end
 
 function Shared.checkAuras(autoBuso, autoKen)
-    local data = player:FindFirstChild("Data")
-    local hasBuso = data and data:FindFirstChild("Buso") and data.Buso.Value
-    local hasKen = data and data:FindFirstChild("Ken") and data.Ken.Value
-    if autoBuso and not hasBuso then Shared.invokeCommF("Buso") end
-    if autoKen and not hasKen then Shared.invokeCommF("Ken") end
+    local char = player.Character
+    if not char then return end
+    if autoBuso and not char:FindFirstChild("HasBuso") then
+        pcall(function() CommF_:InvokeServer("Buso") end)
+    end
+    if autoKen and not char:FindFirstChild("HasKen") then
+        pcall(function() CommF_:InvokeServer("Ken") end)
+    end
 end
 
 function Shared.antiAFK()
