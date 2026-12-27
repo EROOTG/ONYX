@@ -24,7 +24,7 @@ local function discoverTabs()
     local list = {}
     if ok and type(body) == "string" then
         for name in string.gmatch(body, '"name"%s*:%s*"([^"]+%.luau)"') do
-            if not name:match("^_") and name ~= "init.luau" then
+            if not name:match("^_") and name ~= "init.luau" and name ~= "Data.luau" then
                 table.insert(list, name)
             end
         end
@@ -34,14 +34,14 @@ end
 
 task.spawn(function()
     intro:SetProgress(0.20, "Booting core...")
-    task.wait(0.3)
+    task.wait(0.25)
     intro:SetProgress(0.50, "Discovering tabs...")
     local files = discoverTabs()
-    task.wait(0.2)
+    task.wait(0.20)
     intro:SetProgress(0.80, "Building interface...")
-    task.wait(0.3)
+    task.wait(0.25)
     intro:SetProgress(1.00, "Ready.")
-    task.wait(0.2)
+    task.wait(0.15)
     intro:Complete()
 
     local win = UI.Window.new({
@@ -54,21 +54,12 @@ task.spawn(function()
     local modules = {}
     for _, filename in ipairs(files) do
         local okMod, mod = pcall(Core.Import, "Games/BloxFruit/" .. filename)
-        if okMod and type(mod) == "table" then
-            if type(mod.Build) == "function" then
-                local tabName = mod.Name or filename:gsub("%.luau$", "")
-                local order = mod.Order or 999
-                table.insert(modules, {
-                    name = tabName,
-                    order = order,
-                    mod = mod,
-                    file = filename,
-                })
-            end
-        elseif okMod and type(mod) == "function" then
+        if okMod and type(mod) == "table" and type(mod.Build) == "function" then
+            local tabName = mod.Name or filename:gsub("%.luau$", "")
+            local order = mod.Order or 999
             table.insert(modules, {
-                name = filename:gsub("%.luau$", ""),
-                order = 999,
+                name = tabName,
+                order = order,
                 mod = mod,
                 file = filename,
             })
@@ -86,16 +77,10 @@ task.spawn(function()
             seen[entry.name] = true
             local tab = win:MakeTab(entry.name)
             local mod = entry.mod
-            if type(mod.Build) == "function" then
-                local okBuild, errBuild = pcall(mod.Build, tab, UI, Core, win)
-                if not okBuild then
-                    warn("[ONYX] build fail:", entry.name, errBuild)
-                end
-            elseif type(mod) == "function" then
-                pcall(mod, tab, UI, Core, win)
+            local okBuild, errBuild = pcall(mod.Build, tab, UI, Core, win)
+            if not okBuild then
+                warn("[ONYX] build fail:", entry.name, errBuild)
             end
-        else
-            warn("[ONYX] duplicate tab skipped:", entry.name, "from", entry.file)
         end
     end
 
