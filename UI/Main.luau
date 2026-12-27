@@ -19,6 +19,25 @@ Window.__index = Window
 Tab.__index = Tab
 Section.__index = Section
 
+local DEFAULT_ICONS = {
+    Home = "🏠",
+    ["Farm Level"] = "⚔️",
+    Farm = "⚔️",
+    ["Farm Mastery"] = "✦",
+    ["Farm Bone"] = "🦴",
+    ["Farm Fragment"] = "💎",
+    ["Farm Chest"] = "🎁",
+    Teleport = "🧭",
+    ["Boss Farm"] = "👑",
+    ["Material Farm"] = "📦",
+    ["Sea Events"] = "🌊",
+    Raid = "🔥",
+    Fruit = "🍇",
+    ESP = "👁️",
+    Misc = "⚙️",
+    Config = "⚙️",
+}
+
 local function getGuiParent()
     if gethui then
         local ok, ui = pcall(gethui)
@@ -102,7 +121,7 @@ local function stroke(inst, c, t, tr)
     local s = Instance.new("UIStroke")
     s.Color = c or Theme.Colors.Stroke
     s.Thickness = t or 1
-    s.Transparency = tr or 0
+    s.Transparency = tr or Theme.Transparency.Stroke
     s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     s.Parent = inst
     return s
@@ -110,9 +129,9 @@ end
 
 local function drawMinusIcon(parent, color)
     local line = frame(parent, {
-        Size = UDim2.new(0, 10, 0, 2),
-        Position = UDim2.new(0.5, -5, 0.5, -1),
-        BackgroundColor3 = color or Theme.Colors.TextDim,
+        Size = UDim2.new(0, 11, 0, 2),
+        Position = UDim2.new(0.5, -5.5, 0.5, -1),
+        BackgroundColor3 = color or Theme.Colors.Text,
         ZIndex = 5,
     })
     corner(line, 1)
@@ -120,9 +139,9 @@ local function drawMinusIcon(parent, color)
 end
 
 local function drawCloseIcon(parent, color)
-    local c = color or Theme.Colors.TextDim
+    local c = color or Theme.Colors.Text
     local a = frame(parent, {
-        Size = UDim2.new(0, 10, 0, 2),
+        Size = UDim2.new(0, 11, 0, 2),
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.5, 0),
         BackgroundColor3 = c,
@@ -131,7 +150,7 @@ local function drawCloseIcon(parent, color)
     })
     corner(a, 1)
     local b = frame(parent, {
-        Size = UDim2.new(0, 10, 0, 2),
+        Size = UDim2.new(0, 11, 0, 2),
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.5, 0),
         BackgroundColor3 = c,
@@ -145,30 +164,30 @@ end
 local function drawChevron(parent, color)
     local c = color or Theme.Colors.TextDim
     local box = frame(parent, {
-        Size = UDim2.new(0, 12, 0, 12),
-        Position = UDim2.new(1, -22, 0.5, -6),
+        Size = UDim2.new(0, 14, 0, 14),
+        Position = UDim2.new(1, -24, 0.5, -7),
         BackgroundTransparency = 1,
         ZIndex = 6,
     })
     local left = frame(box, {
         Size = UDim2.new(0, 6, 0, 1.5),
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.25, 0, 0.5, 0),
+        Position = UDim2.new(0.3, 0, 0.45, 0),
         BackgroundColor3 = c,
-        Rotation = 45,
+        Rotation = 42,
         ZIndex = 6,
     })
     corner(left, 1)
     local right = frame(box, {
         Size = UDim2.new(0, 6, 0, 1.5),
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.75, 0, 0.5, 0),
+        Position = UDim2.new(0.7, 0, 0.45, 0),
         BackgroundColor3 = c,
-        Rotation = -45,
+        Rotation = -42,
         ZIndex = 6,
     })
     corner(right, 1)
-    return box, left, right
+    return box
 end
 
 function Window.new(opts)
@@ -200,10 +219,25 @@ function Window.new(opts)
         Size = UDim2.new(0, W * 0.96, 0, H * 0.96),
         Position = UDim2.new(0.5, 0, 0.5, 0),
         AnchorPoint = Vector2.new(0.5, 0.5),
-        BackgroundColor3 = Theme.Colors.Background,
+        BackgroundColor3 = Theme.Colors.Glass,
+        BackgroundTransparency = Theme.Transparency.Glass,
+        ClipsDescendants = false,
         ZIndex = 1,
     })
     corner(root, Theme.Radius.Window)
+
+    local rootShadow = Instance.new("ImageLabel")
+    rootShadow.Name = "Shadow"
+    rootShadow.BackgroundTransparency = 1
+    rootShadow.Image = "rbxassetid://6014261993"
+    rootShadow.ScaleType = Enum.ScaleType.Slice
+    rootShadow.SliceCenter = Rect.new(49, 49, 450, 450)
+    rootShadow.ImageColor3 = Theme.Colors.Shadow
+    rootShadow.ImageTransparency = 0.5
+    rootShadow.Size = UDim2.new(1, 36, 1, 36)
+    rootShadow.Position = UDim2.new(0, -18, 0, -18)
+    rootShadow.ZIndex = 0
+    rootShadow.Parent = root
 
     local rootStroke = stroke(root, Theme.Colors.Accent, 2, 0)
     local rootStrokeGrad = Instance.new("UIGradient")
@@ -214,6 +248,13 @@ function Window.new(opts)
     })
     rootStrokeGrad.Rotation = 0
     rootStrokeGrad.Parent = rootStroke
+
+    local rootInnerStroke = Instance.new("UIStroke")
+    rootInnerStroke.Thickness = 1
+    rootInnerStroke.Color = Color3.fromRGB(255, 255, 255)
+    rootInnerStroke.Transparency = 0.78
+    rootInnerStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    rootInnerStroke.Parent = root
 
     self.Root = root
     self.RootStroke = rootStroke
@@ -233,9 +274,9 @@ function Window.new(opts)
         Name = "Title",
         Text = opts.Title or "ONYX",
         Size = UDim2.new(1, -90, 0, 22),
-        Position = UDim2.new(0, 14, 0, 5),
+        Position = UDim2.new(0, 16, 0, 5),
         Font = Theme.Font.Bold,
-        TextSize = 15,
+        TextSize = 16,
         TextColor3 = Theme.Colors.Text,
         TextTruncate = Enum.TextTruncate.AtEnd,
         ZIndex = 3,
@@ -244,28 +285,30 @@ function Window.new(opts)
     lbl(titleBar, {
         Name = "Subtitle",
         Text = opts.Subtitle or "Blox Fruits",
-        Size = UDim2.new(1, -90, 0, 12),
-        Position = UDim2.new(0, 14, 0, 26),
+        Size = UDim2.new(1, -90, 0, 14),
+        Position = UDim2.new(0, 16, 0, 27),
         TextSize = 11,
-        TextColor3 = Theme.Colors.TextMuted,
+        TextColor3 = Theme.Colors.TextDim,
         TextTruncate = Enum.TextTruncate.AtEnd,
         ZIndex = 3,
     })
 
     local closeBtn = btn(titleBar, {
         Name = "Close",
-        Size = UDim2.new(0, 26, 0, 26),
-        Position = UDim2.new(1, -34, 0.5, -13),
+        Size = UDim2.new(0, 28, 0, 28),
+        Position = UDim2.new(1, -38, 0.5, -14),
         BackgroundColor3 = Theme.Colors.Surface2,
+        BackgroundTransparency = 0.25,
         ZIndex = 3,
     })
     corner(closeBtn, Theme.Radius.Small)
-    drawCloseIcon(closeBtn, Theme.Colors.TextDim)
+    stroke(closeBtn, Theme.Colors.Stroke, 1, 0.45)
+    drawCloseIcon(closeBtn, Theme.Colors.Text)
     closeBtn.MouseEnter:Connect(function()
-        tween(closeBtn, { BackgroundColor3 = Theme.Colors.Danger }, Theme.Anim.Fast)
+        tween(closeBtn, { BackgroundColor3 = Theme.Colors.Danger, BackgroundTransparency = 0.2 }, Theme.Anim.Fast)
     end)
     closeBtn.MouseLeave:Connect(function()
-        tween(closeBtn, { BackgroundColor3 = Theme.Colors.Surface2 }, Theme.Anim.Fast)
+        tween(closeBtn, { BackgroundColor3 = Theme.Colors.Surface2, BackgroundTransparency = 0.25 }, Theme.Anim.Fast)
     end)
     table.insert(self._connections, closeBtn.MouseButton1Click:Connect(function()
         self:Destroy()
@@ -273,18 +316,20 @@ function Window.new(opts)
 
     local minBtn = btn(titleBar, {
         Name = "Minimize",
-        Size = UDim2.new(0, 26, 0, 26),
-        Position = UDim2.new(1, -64, 0.5, -13),
+        Size = UDim2.new(0, 28, 0, 28),
+        Position = UDim2.new(1, -72, 0.5, -14),
         BackgroundColor3 = Theme.Colors.Surface2,
+        BackgroundTransparency = 0.25,
         ZIndex = 3,
     })
     corner(minBtn, Theme.Radius.Small)
-    drawMinusIcon(minBtn, Theme.Colors.TextDim)
+    stroke(minBtn, Theme.Colors.Stroke, 1, 0.45)
+    drawMinusIcon(minBtn, Theme.Colors.Text)
     minBtn.MouseEnter:Connect(function()
-        tween(minBtn, { BackgroundColor3 = Theme.Colors.Surface3 }, Theme.Anim.Fast)
+        tween(minBtn, { BackgroundColor3 = Theme.Colors.Surface3, BackgroundTransparency = 0.15 }, Theme.Anim.Fast)
     end)
     minBtn.MouseLeave:Connect(function()
-        tween(minBtn, { BackgroundColor3 = Theme.Colors.Surface2 }, Theme.Anim.Fast)
+        tween(minBtn, { BackgroundColor3 = Theme.Colors.Surface2, BackgroundTransparency = 0.25 }, Theme.Anim.Fast)
     end)
     table.insert(self._connections, minBtn.MouseButton1Click:Connect(function()
         self:SetVisible(false)
@@ -292,20 +337,22 @@ function Window.new(opts)
 
     local sidebar = frame(root, {
         Name = "Sidebar",
-        Size = UDim2.new(0, Theme.Size.SidebarWidth, 1, -Theme.Size.HeaderHeight - 22),
+        Size = UDim2.new(0, Theme.Size.SidebarWidth, 1, -Theme.Size.HeaderHeight - 24),
         Position = UDim2.new(0, 0, 0, Theme.Size.HeaderHeight),
-        BackgroundColor3 = Theme.Colors.Surface,
+        BackgroundColor3 = Theme.Colors.Background,
+        BackgroundTransparency = 0.55,
         ZIndex = 2,
     })
     self.Sidebar = sidebar
 
     local tabScroll = Instance.new("ScrollingFrame")
     tabScroll.Name = "TabScroll"
-    tabScroll.Size = UDim2.new(1, -10, 1, -10)
-    tabScroll.Position = UDim2.new(0, 5, 0, 5)
+    tabScroll.Size = UDim2.new(1, -12, 1, -12)
+    tabScroll.Position = UDim2.new(0, 6, 0, 6)
     tabScroll.BackgroundTransparency = 1
     tabScroll.BorderSizePixel = 0
-    tabScroll.ScrollBarThickness = 0
+    tabScroll.ScrollBarThickness = 3
+    tabScroll.ScrollBarImageColor3 = Theme.Colors.Accent
     tabScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
     tabScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
     tabScroll.ZIndex = 3
@@ -314,13 +361,13 @@ function Window.new(opts)
 
     local tabLayout = Instance.new("UIListLayout")
     tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    tabLayout.Padding = UDim.new(0, 4)
+    tabLayout.Padding = UDim.new(0, 5)
     tabLayout.Parent = tabScroll
     self.TabLayout = tabLayout
 
     local content = frame(root, {
         Name = "Content",
-        Size = UDim2.new(1, -Theme.Size.SidebarWidth, 1, -Theme.Size.HeaderHeight - 22),
+        Size = UDim2.new(1, -Theme.Size.SidebarWidth, 1, -Theme.Size.HeaderHeight - 24),
         Position = UDim2.new(0, Theme.Size.SidebarWidth, 0, Theme.Size.HeaderHeight),
         BackgroundTransparency = 1,
         ZIndex = 2,
@@ -329,9 +376,10 @@ function Window.new(opts)
 
     local statusBar = frame(root, {
         Name = "StatusBar",
-        Size = UDim2.new(1, 0, 0, 22),
-        Position = UDim2.new(0, 0, 1, -22),
-        BackgroundColor3 = Theme.Colors.Surface,
+        Size = UDim2.new(1, 0, 0, 24),
+        Position = UDim2.new(0, 0, 1, -24),
+        BackgroundColor3 = Theme.Colors.Background,
+        BackgroundTransparency = 0.45,
         ZIndex = 2,
     })
     self.StatusBar = statusBar
@@ -340,28 +388,40 @@ function Window.new(opts)
         Name = "Version",
         Text = opts.Version or "v1.0",
         Size = UDim2.new(0, 100, 1, 0),
-        Position = UDim2.new(0, 12, 0, 0),
+        Position = UDim2.new(0, 14, 0, 0),
         TextSize = Theme.FontSize.Dim,
         TextColor3 = Theme.Colors.TextMuted,
         ZIndex = 3,
     })
+
+    local statusDot = frame(statusBar, {
+        Name = "StatusDot",
+        Size = UDim2.new(0, 7, 0, 7),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, -54, 0.5, 0),
+        BackgroundColor3 = Theme.Colors.Success,
+        ZIndex = 3,
+    })
+    corner(statusDot, 4)
 
     local statusText = lbl(statusBar, {
         Name = "Status",
         Text = "Ready",
         Size = UDim2.new(0, 200, 1, 0),
         AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.new(0.5, 0, 0, 0),
+        Position = UDim2.new(0.5, 8, 0, 0),
         TextSize = Theme.FontSize.Dim,
         TextColor3 = Theme.Colors.TextDim,
-        TextXAlignment = Enum.TextXAlignment.Center,
+        TextXAlignment = Enum.TextXAlignment.Left,
         ZIndex = 3,
     })
+    self.StatusDot = statusDot
     self.StatusLabel = statusText
 
     self:_setupDrag(titleBar)
     self:_setupFab(gui)
     self:_startBorderSweep()
+    self:_startDotPulse()
 
     return self
 end
@@ -374,26 +434,41 @@ function Window:_startBorderSweep()
     self._heartbeat = conn
 end
 
+function Window:_startDotPulse()
+    task.spawn(function()
+        local t = 0
+        while not self._destroyed do
+            t = t + 0.08
+            if self.StatusDot and self.StatusDot.Parent then
+                local scale = 0.9 + 0.2 * (0.5 + 0.5 * math.sin(t * 3))
+                self.StatusDot.Size = UDim2.new(0, 7 * scale, 0, 7 * scale)
+            end
+            task.wait(0.08)
+        end
+    end)
+end
+
 function Window:_setupFab(gui)
     local fab = btn(gui, {
         Name = "FloatingToggle",
-        Size = UDim2.new(0, 46, 0, 46),
+        Size = UDim2.new(0, 48, 0, 48),
         Position = UDim2.new(0, 20, 0, 20),
-        BackgroundColor3 = Color3.fromRGB(22, 22, 26),
+        BackgroundColor3 = Color3.fromRGB(18, 22, 32),
+        BackgroundTransparency = 0.12,
         ZIndex = 10,
     })
     fab.Text = ""
-    corner(fab, 12)
-    stroke(fab, Theme.Colors.Accent, 1.5, 0.3)
+    corner(fab, 13)
+    stroke(fab, Theme.Colors.Accent, 1.5, 0.25)
 
     local oRing = frame(fab, {
-        Size = UDim2.new(0, 20, 0, 20),
+        Size = UDim2.new(0, 22, 0, 22),
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.5, 0),
         BackgroundTransparency = 1,
         ZIndex = 11,
     })
-    corner(oRing, 10)
+    corner(oRing, 11)
     local oStroke = Instance.new("UIStroke")
     oStroke.Thickness = 3
     oStroke.Color = Theme.Colors.Accent
@@ -509,15 +584,18 @@ function Window:SetStatus(text, kind)
     self.StatusLabel.Text = text or ""
     if kind == "success" then
         self.StatusLabel.TextColor3 = Theme.Colors.Success
+        self.StatusDot.BackgroundColor3 = Theme.Colors.Success
     elseif kind == "danger" then
         self.StatusLabel.TextColor3 = Theme.Colors.Danger
+        self.StatusDot.BackgroundColor3 = Theme.Colors.Danger
     else
         self.StatusLabel.TextColor3 = Theme.Colors.TextDim
+        self.StatusDot.BackgroundColor3 = Theme.Colors.AccentLight
     end
 end
 
-function Window:MakeTab(name)
-    local tab = Tab._new(self, name)
+function Window:MakeTab(name, icon)
+    local tab = Tab._new(self, name, icon)
     table.insert(self._tabs, tab)
     if #self._tabs == 1 then
         self:_selectTab(tab)
@@ -555,26 +633,41 @@ function Window:Destroy()
     end
 end
 
-function Tab._new(window, name)
+function Tab._new(window, name, icon)
     local self = setmetatable({}, Tab)
     self.Window = window
     self.Name = name
     self._sections = {}
     self._connections = {}
 
+    local resolvedIcon = icon or DEFAULT_ICONS[name] or "•"
+
     local b = btn(window.TabScroll, {
         Name = "Tab_" .. name,
         Size = UDim2.new(1, 0, 0, Theme.Size.TabHeight),
         BackgroundColor3 = Theme.Colors.Surface,
+        BackgroundTransparency = 0.85,
         ZIndex = 4,
     })
     corner(b, Theme.Radius.Tab)
+    local tabStroke = stroke(b, Theme.Colors.AccentLight, 1, 1)
+
+    local iconLabel = lbl(b, {
+        Name = "Icon",
+        Text = resolvedIcon,
+        Size = UDim2.new(0, 22, 1, 0),
+        Position = UDim2.new(0, 8, 0, 0),
+        TextSize = 14,
+        TextColor3 = Theme.Colors.TextDim,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        ZIndex = 5,
+    })
 
     local l = lbl(b, {
         Name = "Label",
         Text = name,
-        Size = UDim2.new(1, -16, 1, 0),
-        Position = UDim2.new(0, 8, 0, 0),
+        Size = UDim2.new(1, -38, 1, 0),
+        Position = UDim2.new(0, 32, 0, 0),
         TextSize = Theme.FontSize.Tab,
         TextColor3 = Theme.Colors.TextDim,
         ZIndex = 5,
@@ -582,16 +675,22 @@ function Tab._new(window, name)
     })
 
     self.Button = b
+    self.Stroke = tabStroke
+    self.Icon = iconLabel
     self.Label = l
 
     table.insert(self._connections, b.MouseEnter:Connect(function()
         if window._activeTab ~= self then
-            tween(b, { BackgroundColor3 = Theme.Colors.Surface2 }, Theme.Anim.Fast)
+            tween(b, { BackgroundColor3 = Theme.Colors.Surface2, BackgroundTransparency = 0.55 }, Theme.Anim.Fast)
+            tween(l, { TextColor3 = Theme.Colors.Text }, Theme.Anim.Fast)
+            tween(iconLabel, { TextColor3 = Theme.Colors.Text }, Theme.Anim.Fast)
         end
     end))
     table.insert(self._connections, b.MouseLeave:Connect(function()
         if window._activeTab ~= self then
-            tween(b, { BackgroundColor3 = Theme.Colors.Surface }, Theme.Anim.Fast)
+            tween(b, { BackgroundColor3 = Theme.Colors.Surface, BackgroundTransparency = 0.85 }, Theme.Anim.Fast)
+            tween(l, { TextColor3 = Theme.Colors.TextDim }, Theme.Anim.Fast)
+            tween(iconLabel, { TextColor3 = Theme.Colors.TextDim }, Theme.Anim.Fast)
         end
     end))
     table.insert(self._connections, b.MouseButton1Click:Connect(function()
@@ -600,11 +699,11 @@ function Tab._new(window, name)
 
     local page = Instance.new("ScrollingFrame")
     page.Name = "Page_" .. name
-    page.Size = UDim2.new(1, -16, 1, -16)
-    page.Position = UDim2.new(0, 8, 0, 8)
+    page.Size = UDim2.new(1, -18, 1, -18)
+    page.Position = UDim2.new(0, 9, 0, 9)
     page.BackgroundTransparency = 1
     page.BorderSizePixel = 0
-    page.ScrollBarThickness = 4
+    page.ScrollBarThickness = 3
     page.ScrollBarImageColor3 = Theme.Colors.Accent
     page.CanvasSize = UDim2.new(0, 0, 0, 0)
     page.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -626,12 +725,16 @@ end
 function Tab:_setActive(active)
     if active then
         self.Page.Visible = true
-        tween(self.Button, { BackgroundColor3 = Theme.Colors.Accent }, Theme.Anim.Fast)
-        tween(self.Label, { TextColor3 = Theme.Colors.Surface }, Theme.Anim.Fast)
+        tween(self.Button, { BackgroundColor3 = Theme.Colors.AccentDim, BackgroundTransparency = 0.58 }, Theme.Anim.Fast)
+        tween(self.Stroke, { Transparency = 0.25 }, Theme.Anim.Fast)
+        tween(self.Label, { TextColor3 = Theme.Colors.Text }, Theme.Anim.Fast)
+        tween(self.Icon, { TextColor3 = Theme.Colors.AccentLight }, Theme.Anim.Fast)
     else
         self.Page.Visible = false
-        tween(self.Button, { BackgroundColor3 = Theme.Colors.Surface }, Theme.Anim.Fast)
+        tween(self.Button, { BackgroundColor3 = Theme.Colors.Surface, BackgroundTransparency = 0.85 }, Theme.Anim.Fast)
+        tween(self.Stroke, { Transparency = 1 }, Theme.Anim.Fast)
         tween(self.Label, { TextColor3 = Theme.Colors.TextDim }, Theme.Anim.Fast)
+        tween(self.Icon, { TextColor3 = Theme.Colors.TextDim }, Theme.Anim.Fast)
     end
 end
 
@@ -666,10 +769,11 @@ function Section._new(tab, name)
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         BackgroundColor3 = Theme.Colors.Surface,
+        BackgroundTransparency = Theme.Transparency.Card,
         ZIndex = 3,
     })
-    corner(container, Theme.Radius.Row)
-    stroke(container, Theme.Colors.Stroke, 1, 0.4)
+    corner(container, Theme.Radius.Card)
+    stroke(container, Theme.Colors.Stroke, 1, Theme.Transparency.Stroke)
 
     local padding = Instance.new("UIPadding")
     padding.PaddingTop = UDim.new(0, Theme.Size.SectionPad)
@@ -680,7 +784,7 @@ function Section._new(tab, name)
 
     local layout = Instance.new("UIListLayout")
     layout.SortOrder = Enum.SortOrder.LayoutOrder
-    layout.Padding = UDim.new(0, 6)
+    layout.Padding = UDim.new(0, 7)
     layout.Parent = container
 
     lbl(container, {
@@ -738,10 +842,11 @@ function Element.Button.new(section, opts)
         Name = "Button",
         Size = UDim2.new(1, 0, 1, 0),
         BackgroundColor3 = Theme.Colors.Surface2,
+        BackgroundTransparency = 0.15,
         ZIndex = 5,
     })
     corner(b, Theme.Radius.Row)
-    stroke(b, Theme.Colors.Stroke, 1, 0.5)
+    stroke(b, Theme.Colors.Stroke, 1, 0.45)
 
     lbl(b, {
         Text = opts.Name or "Button",
@@ -754,10 +859,10 @@ function Element.Button.new(section, opts)
     })
 
     b.MouseEnter:Connect(function()
-        tween(b, { BackgroundColor3 = Theme.Colors.Surface3 }, Theme.Anim.Fast)
+        tween(b, { BackgroundColor3 = Theme.Colors.Surface3, BackgroundTransparency = 0.08 }, Theme.Anim.Fast)
     end)
     b.MouseLeave:Connect(function()
-        tween(b, { BackgroundColor3 = Theme.Colors.Surface2 }, Theme.Anim.Fast)
+        tween(b, { BackgroundColor3 = Theme.Colors.Surface2, BackgroundTransparency = 0.15 }, Theme.Anim.Fast)
     end)
     b.MouseButton1Click:Connect(function()
         task.spawn(self.Callback)
@@ -790,7 +895,7 @@ function Element.Toggle.new(section, opts)
     lbl(row, {
         Name = "Label",
         Text = self.Name,
-        Size = UDim2.new(1, -50, 1, 0),
+        Size = UDim2.new(1, -54, 1, 0),
         Position = UDim2.new(0, 4, 0, 0),
         TextSize = Theme.FontSize.Row,
         TextColor3 = Theme.Colors.Text,
@@ -802,6 +907,7 @@ function Element.Toggle.new(section, opts)
         Size = UDim2.new(0, 36, 0, 20),
         Position = UDim2.new(1, -40, 0.5, -10),
         BackgroundColor3 = Theme.Colors.Surface3,
+        BackgroundTransparency = 0.1,
         ZIndex = 5,
     })
     corner(track, 10)
@@ -822,10 +928,10 @@ function Element.Toggle.new(section, opts)
 
     local function refresh()
         if self.Value then
-            tween(track, { BackgroundColor3 = Theme.Colors.Accent }, Theme.Anim.Fast)
+            tween(track, { BackgroundColor3 = Theme.Colors.Accent, BackgroundTransparency = 0 }, Theme.Anim.Fast)
             tween(knob, { Position = UDim2.new(1, -18, 0.5, -8) }, Theme.Anim.Fast)
         else
-            tween(track, { BackgroundColor3 = Theme.Colors.Surface3 }, Theme.Anim.Fast)
+            tween(track, { BackgroundColor3 = Theme.Colors.Surface3, BackgroundTransparency = 0.1 }, Theme.Anim.Fast)
             tween(knob, { Position = UDim2.new(0, 2, 0.5, -8) }, Theme.Anim.Fast)
         end
     end
@@ -889,7 +995,7 @@ function Element.Slider.new(section, opts)
         Size = UDim2.new(0, 56, 0, 16),
         Position = UDim2.new(1, -56, 0, 0),
         TextSize = Theme.FontSize.Row,
-        TextColor3 = Theme.Colors.TextDim,
+        TextColor3 = Theme.Colors.AccentLight,
         TextXAlignment = Enum.TextXAlignment.Right,
         ZIndex = 5,
     })
@@ -898,7 +1004,7 @@ function Element.Slider.new(section, opts)
         Name = "Track",
         Size = UDim2.new(1, 0, 0, 5),
         Position = UDim2.new(0, 0, 0, 28),
-        BackgroundColor3 = Theme.Colors.Surface2,
+        BackgroundColor3 = Theme.Colors.Surface3,
         ZIndex = 5,
     })
     corner(track, 3)
@@ -915,7 +1021,7 @@ function Element.Slider.new(section, opts)
         Name = "Knob",
         Size = UDim2.new(0, 12, 0, 12),
         Position = UDim2.new(0, -6, 0.5, -6),
-        BackgroundColor3 = Theme.Colors.Accent,
+        BackgroundColor3 = Theme.Colors.Text,
         ZIndex = 7,
     })
     corner(knob, 6)
@@ -1017,16 +1123,17 @@ function Element.Dropdown.new(section, opts)
         Name = "Header",
         Size = UDim2.new(1, 0, 0, Theme.Size.RowHeight),
         BackgroundColor3 = Theme.Colors.Surface2,
+        BackgroundTransparency = 0.15,
         ZIndex = 5,
         LayoutOrder = 1,
     })
     corner(header, Theme.Radius.Row)
-    stroke(header, Theme.Colors.Stroke, 1, 0.5)
+    stroke(header, Theme.Colors.Stroke, 1, 0.45)
 
     lbl(header, {
         Name = "Label",
         Text = self.Name,
-        Size = UDim2.new(1, -110, 1, 0),
+        Size = UDim2.new(1, -115, 1, 0),
         Position = UDim2.new(0, 10, 0, 0),
         TextSize = Theme.FontSize.Row,
         TextColor3 = Theme.Colors.Text,
@@ -1038,27 +1145,21 @@ function Element.Dropdown.new(section, opts)
         Name = "Value",
         Text = tostring(self.Value),
         Size = UDim2.new(0, 80, 1, 0),
-        Position = UDim2.new(1, -96, 0, 0),
+        Position = UDim2.new(1, -98, 0, 0),
         TextSize = Theme.FontSize.Row,
-        TextColor3 = Theme.Colors.Accent,
+        TextColor3 = Theme.Colors.AccentLight,
         TextXAlignment = Enum.TextXAlignment.Right,
         ZIndex = 6,
         TextTruncate = Enum.TextTruncate.AtEnd,
     })
 
-    local arrowBox = frame(header, {
-        Name = "Arrow",
-        Size = UDim2.new(0, 14, 0, 14),
-        Position = UDim2.new(1, -22, 0.5, -7),
-        BackgroundTransparency = 1,
-        ZIndex = 6,
-    })
-    drawChevron(arrowBox, Theme.Colors.TextDim)
+    local arrowBox = drawChevron(header, Theme.Colors.TextDim)
 
     local optionsContainer = frame(row, {
         Name = "Options",
         Size = UDim2.new(1, 0, 0, 0),
         BackgroundColor3 = Theme.Colors.Surface,
+        BackgroundTransparency = 0.1,
         ZIndex = 5,
         ClipsDescendants = true,
         LayoutOrder = 2,
@@ -1084,6 +1185,7 @@ function Element.Dropdown.new(section, opts)
             Name = "Opt_" .. tostring(opt),
             Size = UDim2.new(1, 0, 0, optionHeight),
             BackgroundColor3 = Theme.Colors.Surface,
+            BackgroundTransparency = 0.35,
             ZIndex = 6,
             LayoutOrder = i,
         })
@@ -1100,10 +1202,10 @@ function Element.Dropdown.new(section, opts)
         })
 
         ob.MouseEnter:Connect(function()
-            tween(ob, { BackgroundColor3 = Theme.Colors.Surface2 }, Theme.Anim.Fast)
+            tween(ob, { BackgroundColor3 = Theme.Colors.Surface2, BackgroundTransparency = 0.15 }, Theme.Anim.Fast)
         end)
         ob.MouseLeave:Connect(function()
-            tween(ob, { BackgroundColor3 = Theme.Colors.Surface }, Theme.Anim.Fast)
+            tween(ob, { BackgroundColor3 = Theme.Colors.Surface, BackgroundTransparency = 0.35 }, Theme.Anim.Fast)
         end)
         ob.MouseButton1Click:Connect(function()
             self.Value = opt
@@ -1116,6 +1218,7 @@ function Element.Dropdown.new(section, opts)
     self.Row = row
     self.Header = header
     self.ValueLabel = valLabel
+    self.ArrowBox = arrowBox
     self.OptionsContainer = optionsContainer
     self.Instance = row
     self._optionsHeight = optionsHeight
@@ -1136,17 +1239,14 @@ function Element.Dropdown:_openDropdown()
     if self._open then return end
     self._open = true
     tween(self.OptionsContainer, { Size = UDim2.new(1, 0, 0, self._optionsHeight) }, Theme.Anim.Fast)
-end
-
-function Element.Dropdown:_updateArrow()
-    local rot = self._open and 180 or 0
-    tween(self.ArrowBox, { Rotation = rot }, Theme.Anim.Fast)
+    tween(self.ArrowBox, { Rotation = 180 }, Theme.Anim.Fast)
 end
 
 function Element.Dropdown:_close()
     if not self._open then return end
     self._open = false
     tween(self.OptionsContainer, { Size = UDim2.new(1, 0, 0, 0) }, Theme.Anim.Fast)
+    tween(self.ArrowBox, { Rotation = 0 }, Theme.Anim.Fast)
 end
 
 function Element.Dropdown:Set(v)
@@ -1193,6 +1293,7 @@ function Element.Input.new(section, opts)
     box.Size = UDim2.new(1, -160, 1, 0)
     box.Position = UDim2.new(0, 150, 0, 0)
     box.BackgroundColor3 = Theme.Colors.Surface2
+    box.BackgroundTransparency = 0.15
     box.BorderSizePixel = 0
     box.Text = self.Value
     box.PlaceholderText = self.Placeholder
@@ -1205,7 +1306,7 @@ function Element.Input.new(section, opts)
     box.ZIndex = 5
     box.Parent = row
     corner(box, Theme.Radius.Row)
-    stroke(box, Theme.Colors.Stroke, 1, 0.5)
+    stroke(box, Theme.Colors.Stroke, 1, 0.45)
 
     local pad = Instance.new("UIPadding")
     pad.PaddingLeft = UDim.new(0, 8)
@@ -1320,13 +1421,14 @@ function Element.Keybind.new(section, opts)
 
     local keyBtn = btn(row, {
         Name = "Key",
-        Size = UDim2.new(0, 96, 0, 24),
-        Position = UDim2.new(1, -100, 0.5, -12),
+        Size = UDim2.new(0, 96, 0, 26),
+        Position = UDim2.new(1, -100, 0.5, -13),
         BackgroundColor3 = Theme.Colors.Surface2,
+        BackgroundTransparency = 0.15,
         ZIndex = 5,
     })
     corner(keyBtn, Theme.Radius.Row)
-    stroke(keyBtn, Theme.Colors.Stroke, 1, 0.5)
+    stroke(keyBtn, Theme.Colors.Stroke, 1, 0.45)
 
     local keyLabel = lbl(keyBtn, {
         Text = self.Key.Name,
@@ -1340,7 +1442,7 @@ function Element.Keybind.new(section, opts)
     keyBtn.MouseButton1Click:Connect(function()
         self._listening = true
         keyLabel.Text = "..."
-        keyLabel.TextColor3 = Theme.Colors.Accent
+        keyLabel.TextColor3 = Theme.Colors.AccentLight
     end)
 
     UserInputService.InputBegan:Connect(function(input, gp)
@@ -1382,7 +1484,7 @@ function Element.Divider.new(section, opts)
 
     local row = frame(section.Container, {
         Name = "Divider",
-        Size = UDim2.new(1, 0, 0, 12),
+        Size = UDim2.new(1, 0, 0, 10),
         BackgroundTransparency = 1,
         ZIndex = 4,
     })
@@ -1392,7 +1494,7 @@ function Element.Divider.new(section, opts)
         Size = UDim2.new(1, 0, 0, 1),
         Position = UDim2.new(0, 0, 0.5, -0.5),
         BackgroundColor3 = Theme.Colors.Stroke,
-        BackgroundTransparency = 0.5,
+        BackgroundTransparency = 0.55,
         ZIndex = 5,
     })
 
