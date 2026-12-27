@@ -50,7 +50,17 @@ function Shared.getPoints()
         local p = data:FindFirstChild("Points")
         if p and p:IsA("ValueBase") then return p.Value end
     end
-    return 0
+    local ls = player:FindFirstChild("leaderstats")
+    if ls then
+        local p = ls:FindFirstChild("Points")
+        if p and p:IsA("ValueBase") then return p.Value end
+    end
+    return 1
+end
+
+function Shared.fireCommando(cmd, a, b)
+    if not CommF then return end
+    pcall(function() CommF_:InvokeServer(cmd, a, b) end)
 end
 
 function Shared.invokeCommF(cmd, a, b)
@@ -112,30 +122,36 @@ end
 function Shared.equipWeapon(weaponType)
     local char = player.Character
     if not char then return nil end
-    local current = char:FindFirstChildOfClass("Tool")
-    if current then
-        local tip = string.lower(tostring(current.ToolTip or ""))
-        if (weaponType == "Melee" and (tip == "melee" or tip == "sword" or tip == ""))
-            or (weaponType == "Sword" and tip == "sword")
-            or (weaponType == "Gun" and tip == "gun")
-            or (weaponType == "Fruit" and tip == "blox fruit") then
-            return current
-        end
+    local target = string.lower(tostring(weaponType or "Melee"))
+    if target == "devil" or target == "fruit" or target == "blox fruit" then
+        target = "blox fruit"
     end
+
+    local function matches(tool)
+        local tip = string.lower(tostring(tool.ToolTip or ""))
+        if target == "melee" then
+            return tip == "melee" or tip == "sword" or tip == ""
+        elseif target == "sword" then
+            return tip == "sword"
+        elseif target == "gun" then
+            return tip == "gun"
+        elseif target == "blox fruit" then
+            return tip == "blox fruit"
+        end
+        return false
+    end
+
+    local current = char:FindFirstChildOfClass("Tool")
+    if current and matches(current) then return current end
+
     local bp = player:FindFirstChild("Backpack")
     if not bp then return nil end
     for _, tool in ipairs(bp:GetChildren()) do
-        if tool:IsA("Tool") then
-            local tip = string.lower(tostring(tool.ToolTip or ""))
-            if (weaponType == "Melee" and (tip == "melee" or tip == "sword" or tip == ""))
-                or (weaponType == "Sword" and tip == "sword")
-                or (weaponType == "Gun" and tip == "gun")
-                or (weaponType == "Fruit" and tip == "blox fruit") then
-                local hum = char:FindFirstChildOfClass("Humanoid")
-                if hum then
-                    pcall(function() hum:EquipTool(tool) end)
-                    return tool
-                end
+        if tool:IsA("Tool") and matches(tool) then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                pcall(function() hum:EquipTool(tool) end)
+                return tool
             end
         end
     end
@@ -164,8 +180,24 @@ function Shared.fastAttack()
     local tip = tool.ToolTip
     if tip ~= "Melee" and tip ~= "Sword" and tip ~= "Blox Fruit" then return end
 
-    local enemies = Shared.getEnemies(hrp.Position, 1000)
-    local targetPart = enemies[1] and enemies[1].root or nil
+    local enemiesFolder = workspace:FindFirstChild(Data.EnemiesFolder)
+    local targetPart = nil
+    local hitList = {}
+    if enemiesFolder then
+        for _, m in ipairs(enemiesFolder:GetChildren()) do
+            if m:IsA("Model") then
+                local root = m:FindFirstChild("HumanoidRootPart")
+                local hum = m:FindFirstChildOfClass("Humanoid")
+                if root and hum and hum.Health > 0 then
+                    if not targetPart then
+                        targetPart = root
+                    end
+                    table.insert(hitList, root)
+                    if #hitList >= 3 then break end
+                end
+            end
+        end
+    end
 
     if Net then
         local attackRemote = Net:FindFirstChild("RE/RegisterAttack")
@@ -173,11 +205,7 @@ function Shared.fastAttack()
         if attackRemote then
             pcall(function() attackRemote:FireServer(0.01) end)
         end
-        if hitRemote and targetPart then
-            local hitList = {}
-            for i = 1, math.min(#enemies, 3) do
-                table.insert(hitList, enemies[i].root)
-            end
+        if hitRemote and targetPart and #hitList > 0 then
             pcall(function() hitRemote:FireServer(targetPart, hitList) end)
         end
     end
@@ -190,8 +218,7 @@ end
 
 function Shared.autoStats(statNames, amount)
     if not CommF then return end
-    local points = Shared.getPoints()
-    if points < 1 then return end
+    if Shared.getPoints() < 1 then return end
     local map = {
         Melee = "Melee",
         Defense = "Defense",
@@ -203,7 +230,7 @@ function Shared.autoStats(statNames, amount)
         local apiName = map[name]
         if apiName then
             pcall(function() CommF_:InvokeServer("AddPoint", apiName, amount or 1) end)
-            task.wait(0.05)
+            task.wait(0.04)
         end
     end
 end
@@ -212,7 +239,7 @@ function Shared.checkAuras(autoBuso, autoKen)
     local char = player.Character
     if not char then return end
     if autoBuso then
-        local hasBuso = char:FindFirstChild("HasBuso")
+        local hasBuso = char:FindFirstChild("HasBuso") or CollectionService:HasTag(char, "Buso")
         if not hasBuso then
             pcall(function() CommF_:InvokeServer("Buso") end)
         end
@@ -223,6 +250,7 @@ function Shared.checkAuras(autoBuso, autoKen)
             if CommE then
                 pcall(function() CommE:FireServer("Ken", true) end)
             end
+            pcall(function() CommF_:InvokeServer("Ken") end)
         end
     end
 end
