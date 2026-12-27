@@ -2,7 +2,6 @@ local Packages = ...
 local Theme = Packages.Bundles:Import("UI/Theme.luau")
 local Effects = Packages.Bundles:Import("UI/Effects.luau")
 
-local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
@@ -19,25 +18,6 @@ Main.Element = Element
 Window.__index = Window
 Tab.__index = Tab
 Section.__index = Section
-
-local DEFAULT_ICON_KIND = {
-    Home = "home",
-    ["Farm Level"] = "farm",
-    Farm = "farm",
-    ["Farm Mastery"] = "farm",
-    ["Farm Bone"] = "farm",
-    ["Farm Fragment"] = "farm",
-    ["Farm Chest"] = "farm",
-    Teleport = "teleport",
-    ["Boss Farm"] = "boss",
-    ["Material Farm"] = "material",
-    ["Sea Events"] = "sea",
-    Raid = "raid",
-    Fruit = "fruit",
-    ESP = "esp",
-    Misc = "config",
-    Config = "config",
-}
 
 local function getGuiParent()
     if gethui then
@@ -151,10 +131,10 @@ function Window.new(opts)
     })
     self.TitleBar = titleBar
 
-    local logoHolder, logoImg, logoDiamondGrad = Effects.buildLogo(titleBar, 34, 3)
+    local logoHolder, logoImg = Effects.buildLogo(titleBar, 34, 3)
     logoHolder.Position = UDim2.new(0, 14, 0.5, -17)
+    self.LogoHolder = logoHolder
     self.LogoImg = logoImg
-    self.LogoGrad = logoDiamondGrad
 
     lbl(titleBar, {
         Name = "Title",
@@ -358,18 +338,9 @@ function Window.new(opts)
 
     self:_setupDrag(titleBar)
     self:_setupFab(gui)
-    self:_startBorderSweep()
     self:_startDotPulse()
 
     return self
-end
-
-function Window:_startBorderSweep()
-    local conn = RunService.Heartbeat:Connect(function(dt)
-        if self._destroyed or not self.LogoGrad then return end
-        self.LogoGrad.Rotation = (self.LogoGrad.Rotation + 65 * dt) % 360
-    end)
-    self._heartbeat = conn
 end
 
 function Window:_startDotPulse()
@@ -399,11 +370,10 @@ function Window:_setupFab(gui)
     Effects.corner(fab, 14)
     Effects.stroke(fab, Theme.Colors.Accent, 1.5, 0.35)
 
-    local holder, img, grad = Effects.buildLogo(fab, 42, 11)
+    local holder, img = Effects.buildLogo(fab, 42, 11)
     holder.AnchorPoint = Vector2.new(0.5, 0.5)
     holder.Position = UDim2.new(0.5, 0, 0.5, 0)
     self.Fab = fab
-    self.FabGrad = grad
 
     local fabDragging = false
     local fabStartPos = nil
@@ -499,8 +469,8 @@ function Window:SetStatus(text, kind)
     end
 end
 
-function Window:MakeTab(name, iconKind)
-    local tab = Tab._new(self, name, iconKind)
+function Window:MakeTab(name)
+    local tab = Tab._new(self, name)
     table.insert(self._tabs, tab)
     if #self._tabs == 1 then
         self:_selectTab(tab)
@@ -542,14 +512,12 @@ function Window:Destroy()
     end
 end
 
-function Tab._new(window, name, iconKind)
+function Tab._new(window, name)
     local self = setmetatable({}, Tab)
     self.Window = window
     self.Name = name
     self._sections = {}
     self._connections = {}
-
-    local kind = iconKind or DEFAULT_ICON_KIND[name] or "config"
 
     local b = btn(window.TabScroll, {
         Name = "Tab_" .. name,
@@ -561,20 +529,11 @@ function Tab._new(window, name, iconKind)
     Effects.corner(b, Theme.Radius.Tab)
     local tabStroke = Effects.stroke(b, Theme.Colors.AccentLight, 1, 1)
 
-    local iconHolder = frame(b, {
-        Name = "IconHolder",
-        Size = UDim2.new(0, 16, 0, 16),
-        Position = UDim2.new(0, 11, 0.5, -8),
-        BackgroundTransparency = 1,
-        ZIndex = 5,
-    })
-    local icon = Effects.drawIcon(iconHolder, kind, Theme.Colors.TextDim)
-
     local l = lbl(b, {
         Name = "Label",
         Text = name,
-        Size = UDim2.new(1, -42, 1, 0),
-        Position = UDim2.new(0, 36, 0, 0),
+        Size = UDim2.new(1, -20, 1, 0),
+        Position = UDim2.new(0, 12, 0, 0),
         TextSize = Theme.FontSize.Tab,
         TextColor3 = Theme.Colors.TextDim,
         ZIndex = 5,
@@ -583,7 +542,6 @@ function Tab._new(window, name, iconKind)
 
     self.Button = b
     self.Stroke = tabStroke
-    self.Icon = icon
     self.Label = l
 
     table.insert(self._connections, b.MouseEnter:Connect(function()
@@ -633,25 +591,11 @@ function Tab:_setActive(active)
         Effects.tween(self.Button, { BackgroundColor3 = Theme.Colors.AccentDim, BackgroundTransparency = 0.58 }, Theme.Anim.Fast)
         Effects.tween(self.Stroke, { Transparency = 0.25 }, Theme.Anim.Fast)
         Effects.tween(self.Label, { TextColor3 = Theme.Colors.Text }, Theme.Anim.Fast)
-        if self.Icon then
-            for _, d in ipairs(self.Icon:GetChildren()) do
-                if d:IsA("Frame") then
-                    Effects.tween(d, { BackgroundColor3 = Theme.Colors.AccentLight }, Theme.Anim.Fast)
-                end
-            end
-        end
     else
         self.Page.Visible = false
         Effects.tween(self.Button, { BackgroundColor3 = Theme.Colors.Surface, BackgroundTransparency = 0.85 }, Theme.Anim.Fast)
         Effects.tween(self.Stroke, { Transparency = 1 }, Theme.Anim.Fast)
         Effects.tween(self.Label, { TextColor3 = Theme.Colors.TextDim }, Theme.Anim.Fast)
-        if self.Icon then
-            for _, d in ipairs(self.Icon:GetChildren()) do
-                if d:IsA("Frame") then
-                    Effects.tween(d, { BackgroundColor3 = Theme.Colors.TextDim }, Theme.Anim.Fast)
-                end
-            end
-        end
     end
 end
 
