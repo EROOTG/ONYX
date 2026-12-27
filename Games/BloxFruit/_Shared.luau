@@ -1,63 +1,25 @@
+local Packages = ...
+local Data = Packages.Bundles:Import("Games/BloxFruit/Data.luau")
+
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local VirtualUser = game:GetService("VirtualUser")
+local VirtualInputManager = game:GetService("VirtualInputManager")
 
 local player = Players.LocalPlayer
 local Remotes = ReplicatedStorage:FindFirstChild("Remotes")
-local CommF = Remotes and Remotes:FindFirstChild("CommF_")
-local Commando = Remotes and Remotes:FindFirstChild("Commando")
+local CommF = Remotes and Remotes:FindFirstChild(Data.Remotes.CommF)
+local Commando = Remotes and Remotes:FindFirstChild(Data.Remotes.Commando)
 
 local Shared = {}
 
-Shared.ISLANDS = {
-    { name = "Bandits", level = 5, pos = Vector3.new(1060, 16, 1540) },
-    { name = "Jungle", level = 20, pos = Vector3.new(-1240, 16, -200) },
-    { name = "Pirate Village", level = 40, pos = Vector3.new(-1180, 16, 3340) },
-    { name = "Desert", level = 60, pos = Vector3.new(-950, 16, 5550) },
-    { name = "Frozen Village", level = 90, pos = Vector3.new(1140, 16, -780) },
-    { name = "Marine Ford", level = 120, pos = Vector3.new(-4620, 28, -800) },
-    { name = "Skyland", level = 160, pos = Vector3.new(-4200, 145, 730) },
-    { name = "Colosseum", level = 220, pos = Vector3.new(-1450, 16, -3200) },
-    { name = "Underwater City", level = 280, pos = Vector3.new(61000, 1600, 1800) },
-    { name = "Great Tree", level = 350, pos = Vector3.new(1980, 520, -680) },
-    { name = "Castle on the Sea", level = 450, pos = Vector3.new(-5000, 320, -3000) },
-    { name = "Haunted Castle", level = 550, pos = Vector3.new(-9500, 180, 6100) },
-    { name = "Sea of Treats", level = 700, pos = Vector3.new(-1800, 40, -11500) },
-    { name = "Hydra Island", level = 900, pos = Vector3.new(5800, 620, -2500) },
-    { name = "Great Tree 3rd", level = 1100, pos = Vector3.new(-2700, 700, -4500) },
-    { name = "Tiki Outpost", level = 1500, pos = Vector3.new(-16500, 30, 1000) },
-}
-
-Shared.BOSSES = {
-    { name = "Gorilla King", pos = Vector3.new(-1260, 16, -140) },
-    { name = "Bobby", pos = Vector3.new(-1120, 16, 3400) },
-    { name = "Dr. Boron", pos = Vector3.new(-980, 16, 5600) },
-    { name = "The Mayor", pos = Vector3.new(1150, 16, -760) },
-    { name = "Magma Admiral", pos = Vector3.new(-4550, 28, -820) },
-    { name = "Warden", pos = Vector3.new(-4900, 28, -750) },
-    { name = "Cyborg", pos = Vector3.new(-4300, 145, 700) },
-    { name = "Ice Admiral", pos = Vector3.new(-1400, 16, -3250) },
-    { name = "Diamond", pos = Vector3.new(61000, 1600, 1800) },
-    { name = "Thunder God", pos = Vector3.new(1980, 520, -680) },
-    { name = "Soul Reaper", pos = Vector3.new(-9500, 180, 6100) },
-}
-
-Shared.MATERIALS = {
-    { name = "Leather", pos = Vector3.new(1060, 16, 1540) },
-    { name = "Iron", pos = Vector3.new(-1240, 16, -200) },
-    { name = "Magic Brick", pos = Vector3.new(-4200, 145, 730) },
-    { name = "Scrap Metal", pos = Vector3.new(-4620, 28, -800) },
-    { name = "Bone", pos = Vector3.new(-9500, 180, 6100) },
-    { name = "Candy", pos = Vector3.new(-1800, 40, -11500) },
-    { name = "Ectoplasm", pos = Vector3.new(-5000, 320, -3000) },
-    { name = "Bones", pos = Vector3.new(-2700, 700, -4500) },
-}
-
-Shared.MASTERY_POS = {
-    Cake = Vector3.new(-1943.68, 251.51, -12337.88),
-    Bone = Vector3.new(-9495.68, 453.59, 5977.35),
-}
+Shared.Data = Data
+Shared.ISLANDS = Data.Islands
+Shared.BOSSES = Data.Bosses
+Shared.MATERIALS = Data.Materials
+Shared.MASTERY_POS = Data.MasteryPos
+Shared.SEA_UNLOCK = Data.SeaUnlock
 
 function Shared.getCharacter()
     local char = player.Character
@@ -112,7 +74,7 @@ end
 
 function Shared.getEnemies(centerPos, radius)
     local list = {}
-    local enemiesFolder = workspace:FindFirstChild("Enemies")
+    local enemiesFolder = workspace:FindFirstChild(Data.EnemiesFolder)
     if not enemiesFolder then return list end
     local _, hrp = Shared.getCharacter()
     local origin = centerPos or (hrp and hrp.Position) or Vector3.zero
@@ -141,10 +103,10 @@ function Shared.equipWeapon(weaponType)
     local current = char:FindFirstChildOfClass("Tool")
     if current then
         local tip = string.lower(tostring(current.ToolTip or ""))
-        if (weaponType == "Melee" and (tip == "Melee" or tip == "Sword" or tip == ""))
-            or (weaponType == "Sword" and tip == "Sword")
-            or (weaponType == "Gun" and tip == "Gun")
-            or (weaponType == "Fruit" and tip == "Blox Fruit") then
+        if (weaponType == "Melee" and (tip == "melee" or tip == "sword" or tip == ""))
+            or (weaponType == "Sword" and tip == "sword")
+            or (weaponType == "Gun" and tip == "gun")
+            or (weaponType == "Fruit" and tip == "blox fruit") then
             return current
         end
     end
@@ -153,10 +115,10 @@ function Shared.equipWeapon(weaponType)
     for _, tool in ipairs(bp:GetChildren()) do
         if tool:IsA("Tool") then
             local tip = string.lower(tostring(tool.ToolTip or ""))
-            if (weaponType == "Melee" and (tip == "Melee" or tip == "Sword" or tip == ""))
-                or (weaponType == "Sword" and tip == "Sword")
-                or (weaponType == "Gun" and tip == "Gun")
-                or (weaponType == "Fruit" and tip == "Blox Fruit") then
+            if (weaponType == "Melee" and (tip == "melee" or tip == "sword" or tip == ""))
+                or (weaponType == "Sword" and tip == "sword")
+                or (weaponType == "Gun" and tip == "gun")
+                or (weaponType == "Fruit" and tip == "blox fruit") then
                 local hum = char:FindFirstChildOfClass("Humanoid")
                 if hum then
                     pcall(function() hum:EquipTool(tool) end)
@@ -189,9 +151,9 @@ function Shared.useSkills()
         pcall(function()
             VirtualUser:CaptureController()
             VirtualUser:ClickButton1(Vector2.new(0, 0))
-            game:GetService("VirtualInputManager"):SendKeyEvent(true, key, false, game)
+            VirtualInputManager:SendKeyEvent(true, key, false, game)
             task.wait(0.05)
-            game:GetService("VirtualInputManager"):SendKeyEvent(false, key, false, game)
+            VirtualInputManager:SendKeyEvent(false, key, false, game)
         end)
     end
 end
