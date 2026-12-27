@@ -71,13 +71,22 @@ task.spawn(function()
         return a.order < b.order
     end)
 
+    local seen = {}
     for _, entry in ipairs(modules) do
-        local tab = win:MakeTab(entry.name)
-        local mod = entry.mod
-        if type(mod.Build) == "function" then
-            pcall(mod.Build, tab, UI, Core, win)
-        elseif type(mod) == "function" then
-            pcall(mod, tab, UI, Core, win)
+        if not seen[entry.name] then
+            seen[entry.name] = true
+            local tab = win:MakeTab(entry.name)
+            local mod = entry.mod
+            if type(mod.Build) == "function" then
+                local okBuild, errBuild = pcall(mod.Build, tab, UI, Core, win)
+                if not okBuild then
+                    warn("[ONYX] build fail:", entry.name, errBuild)
+                end
+            elseif type(mod) == "function" then
+                pcall(mod, tab, UI, Core, win)
+            end
+        else
+            warn("[ONYX] duplicate tab skipped:", entry.name, "from", entry.file)
         end
     end
 
