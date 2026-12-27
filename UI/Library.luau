@@ -949,7 +949,7 @@ function Element.Slider.new(section, opts)
     return self
 end
 
-Element.Dropdown = {}
+EElement.Dropdown = {}
 Element.Dropdown.__index = Element.Dropdown
 
 function Element.Dropdown.new(section, opts)
@@ -957,9 +957,26 @@ function Element.Dropdown.new(section, opts)
     local self = setmetatable({}, Element.Dropdown)
     self.Name = opts.Name or "Dropdown"
     self.Options = opts.Options or {}
-    self.Value = opts.Default or self.Options[1]
+    self.Multi = opts.Multi == true
     self.Callback = opts.Callback or function() end
     self._open = false
+
+    if self.Multi then
+        self.Value = {}
+        if type(opts.Default) == "table" then
+            for _, v in ipairs(opts.Default) do table.insert(self.Value, v) end
+        end
+    else
+        self.Value = opts.Default or self.Options[1]
+    end
+
+    local function displayValue()
+        if self.Multi then
+            if #self.Value == 0 then return "None" end
+            return table.concat(self.Value, ", ")
+        end
+        return tostring(self.Value)
+    end
 
     local row = frame(section.Container, {
         Name = "Row_" .. self.Name,
@@ -988,7 +1005,7 @@ function Element.Dropdown.new(section, opts)
     lbl(header, {
         Name = "Label",
         Text = self.Name,
-        Size = UDim2.new(1, -130, 1, 0),
+        Size = UDim2.new(1, -135, 1, 0),
         Position = UDim2.new(0, 10, 0, 0),
         TextSize = Theme.FontSize.Row,
         TextColor3 = Theme.Colors.Text,
@@ -998,9 +1015,9 @@ function Element.Dropdown.new(section, opts)
 
     local valLabel = lbl(header, {
         Name = "Value",
-        Text = tostring(self.Value),
-        Size = UDim2.new(0, 72, 1, 0),
-        Position = UDim2.new(1, -98, 0, 0),
+        Text = displayValue(),
+        Size = UDim2.new(0, 85, 1, 0),
+        Position = UDim2.new(1, -105, 0, 0),
         TextSize = Theme.FontSize.Row,
         TextColor3 = Theme.Colors.AccentLight,
         TextXAlignment = Enum.TextXAlignment.Right,
@@ -1034,19 +1051,35 @@ function Element.Dropdown.new(section, opts)
 
     local optionHeight = 26
     local optionsHeight = #self.Options * optionHeight + 8 + (#self.Options - 1) * 2
+    local optionButtons = {}
+
+    local function refreshOptions()
+        for _, item in ipairs(optionButtons) do
+            local active = self.Multi
+                and table.find(self.Value, item.opt) ~= nil
+            if active then
+                item.Button.BackgroundColor3 = Theme.Colors.AccentDim
+                item.Label.TextColor3 = Theme.Colors.Text
+            else
+                item.Button.BackgroundColor3 = Theme.Colors.Surface
+                item.Label.TextColor3 = Theme.Colors.Text
+            end
+        end
+        valLabel.Text = displayValue()
+    end
 
     for i, opt in ipairs(self.Options) do
         local ob = btn(optionsContainer, {
             Name = "Opt_" .. tostring(opt),
             Size = UDim2.new(1, 0, 0, optionHeight),
             BackgroundColor3 = Theme.Colors.Surface,
-            BackgroundTransparency = 0.35,
+            BackgroundTransparency = self.Multi and 0.1 or 0.35,
             ZIndex = 6,
             LayoutOrder = i,
         })
         Effects.corner(ob, Theme.Radius.Small)
 
-        lbl(ob, {
+        local ol = lbl(ob, {
             Text = tostring(opt),
             Size = UDim2.new(1, -16, 1, 0),
             Position = UDim2.new(0, 8, 0, 0),
@@ -1056,17 +1089,34 @@ function Element.Dropdown.new(section, opts)
             TextTruncate = Enum.TextTruncate.AtEnd,
         })
 
+        table.insert(optionButtons, { opt = opt, Button = ob, Label = ol })
+
         ob.MouseEnter:Connect(function()
-            Effects.tween(ob, { BackgroundColor3 = Theme.Colors.Surface2, BackgroundTransparency = 0.15 }, Theme.Anim.Fast)
+            if not (self.Multi and table.find(self.Value, opt)) then
+                Effects.tween(ob, { BackgroundColor3 = Theme.Colors.Surface2, BackgroundTransparency = 0.15 }, Theme.Anim.Fast)
+            end
         end)
         ob.MouseLeave:Connect(function()
-            Effects.tween(ob, { BackgroundColor3 = Theme.Colors.Surface, BackgroundTransparency = 0.35 }, Theme.Anim.Fast)
+            if not (self.Multi and table.find(self.Value, opt)) then
+                Effects.tween(ob, { BackgroundColor3 = Theme.Colors.Surface, BackgroundTransparency = self.Multi and 0.1 or 0.35 }, Theme.Anim.Fast)
+            end
         end)
         ob.MouseButton1Click:Connect(function()
-            self.Value = opt
-            valLabel.Text = tostring(opt)
-            self:_close()
-            task.spawn(self.Callback, opt)
+            if self.Multi then
+                local idx = table.find(self.Value, opt)
+                if idx then
+                    table.remove(self.Value, idx)
+                else
+                    table.insert(self.Value, opt)
+                end
+                refreshOptions()
+                task.spawn(self.Callback, self.Value)
+            else
+                self.Value = opt
+                valLabel.Text = tostring(opt)
+                self:_close()
+                task.spawn(self.Callback, opt)
+            end
         end)
     end
 
@@ -1086,6 +1136,7 @@ function Element.Dropdown.new(section, opts)
         end
     end)
 
+    refreshOptions()
     section:AddRow(self)
     return self
 end
@@ -1106,7 +1157,7 @@ end
 
 function Element.Dropdown:Set(v)
     self.Value = v
-    self.ValueLabel.Text = tostring(v)
+    self.ValueLabel.Text = self.Multi and table.concat(v, ", ") or tostring(v)
     task.spawn(self.Callback, v)
 end
 
