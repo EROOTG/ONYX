@@ -11,7 +11,7 @@ local State = {
     FastAttack = false,
     AutoBuso = false,
     AutoKen = false,
-    SkillKeys = { "Z", "X" },
+    SkillKeys = {},
     SkillDelay = 0.35,
     AutoEquip = false,
     EquipWeapon = "Melee",
@@ -53,6 +53,43 @@ local keyMap = {
     C = Enum.KeyCode.C,
     V = Enum.KeyCode.V,
     F = Enum.KeyCode.F,
+}
+
+local QUESTS = {
+    [1] = {
+        { lo = 1, hi = 9, mon = "Bandit", quest = "BanditQuest1", idx = 1, npc = Vector3.new(1060, 16, 1547), mob = Vector3.new(1085, 16, 1545) },
+        { lo = 10, hi = 14, mon = "Monkey", quest = "JungleQuest", idx = 1, npc = Vector3.new(-1598, 37, 153), mob = Vector3.new(-1524, 50, 37) },
+        { lo = 15, hi = 29, mon = "Gorilla", quest = "JungleQuest", idx = 2, npc = Vector3.new(-1598, 37, 153), mob = Vector3.new(-1128, 40, -451) },
+        { lo = 30, hi = 39, mon = "Pirate", quest = "BuggyQuest1", idx = 1, npc = Vector3.new(-1140, 4, 3829), mob = Vector3.new(-1262, 40, 3905) },
+        { lo = 40, hi = 59, mon = "Brute", quest = "BuggyQuest1", idx = 2, npc = Vector3.new(-1140, 4, 3829), mob = Vector3.new(-976, 55, 4304) },
+        { lo = 60, hi = 74, mon = "Desert Bandit", quest = "DesertQuest", idx = 1, npc = Vector3.new(897, 6, 4389), mob = Vector3.new(938, 6, 4470) },
+        { lo = 75, hi = 89, mon = "Desert Officer", quest = "DesertQuest", idx = 2, npc = Vector3.new(897, 6, 4389), mob = Vector3.new(1546, 14, 4384) },
+        { lo = 90, hi = 99, mon = "Snow Bandit", quest = "SnowQuest", idx = 1, npc = Vector3.new(1385, 87, -1298), mob = Vector3.new(1303, 106, -1441) },
+        { lo = 100, hi = 119, mon = "Snowman", quest = "SnowQuest", idx = 2, npc = Vector3.new(1385, 87, -1298), mob = Vector3.new(1180, 106, -1440) },
+        { lo = 120, hi = 149, mon = "Marine", quest = "MarineQuest2", idx = 1, npc = Vector3.new(-4548, 28, -750), mob = Vector3.new(-4505, 20, 4260) },
+        { lo = 150, hi = 174, mon = "Sky Bandit", quest = "SkyQuest", idx = 1, npc = Vector3.new(-4694, 145, 650), mob = Vector3.new(-4970, 145, 730) },
+        { lo = 175, hi = 224, mon = "Prisoner", quest = "PrisonerQuest", idx = 1, npc = Vector3.new(4854, 5, 740), mob = Vector3.new(4854, 5, 740) },
+        { lo = 225, hi = 299, mon = "Gladiator", quest = "ColosseumQuest", idx = 1, npc = Vector3.new(-1417, 16, -3189), mob = Vector3.new(-1428, 7, -3014) },
+        { lo = 300, hi = 374, mon = "Magma Ninja", quest = "MagmaQuest", idx = 1, npc = Vector3.new(-5247, 12, 8504), mob = Vector3.new(-5231, 8, 8504) },
+        { lo = 375, hi = 624, mon = "Fishman", quest = "FishmanQuest", idx = 1, npc = Vector3.new(61107, 1600, 1812), mob = Vector3.new(61150, 20, 1550) },
+        { lo = 625, hi = 699, mon = "Raider", quest = "FountainQuest", idx = 1, npc = Vector3.new(-113, 45, 6920), mob = Vector3.new(5127, 59, 4105) },
+    },
+    [2] = {
+        { lo = 700, hi = 874, mon = "Raider", quest = "PirateQuest2", idx = 1, npc = Vector3.new(-113, 45, 6920), mob = Vector3.new(-100, 45, 7000) },
+        { lo = 875, hi = 999, mon = "Mercenary", quest = "GreenZoneQuest", idx = 1, npc = Vector3.new(-2200, 45, 4420), mob = Vector3.new(-2448, 73, -3210) },
+        { lo = 1000, hi = 1124, mon = "Zombie", quest = "GraveyardQuest", idx = 1, npc = Vector3.new(4000, 45, 2000), mob = Vector3.new(4000, 45, 2000) },
+        { lo = 1125, hi = 1249, mon = "Snow Trooper", quest = "SnowMountainQuest", idx = 1, npc = Vector3.new(753, 408, -5274), mob = Vector3.new(753, 408, -5274) },
+        { lo = 1250, hi = 1374, mon = "Magma Ninja", quest = "HotColdQuest", idx = 1, npc = Vector3.new(-6127, 15, -5040), mob = Vector3.new(-6127, 15, -5040) },
+        { lo = 1375, hi = 1499, mon = "Ghost", quest = "CursedShipQuest", idx = 1, npc = Vector3.new(923, 125, 32885), mob = Vector3.new(923, 125, 32885) },
+        { lo = 1500, hi = 1624, mon = "Frost", quest = "IceCastleQuest", idx = 1, npc = Vector3.new(6148, 294, -6741), mob = Vector3.new(6148, 294, -6741) },
+        { lo = 1625, hi = 1749, mon = "Pirate", quest = "ForgottenQuest", idx = 1, npc = Vector3.new(-3032, 317, -10075), mob = Vector3.new(-3032, 317, -10075) },
+    },
+    [3] = {
+        { lo = 1750, hi = 1874, mon = "Pirate", quest = "PortTownQuest", idx = 1, npc = Vector3.new(-12463, 331, -7552), mob = Vector3.new(-12463, 331, -7552) },
+        { lo = 1875, hi = 2099, mon = "Raider", quest = "HydraQuest", idx = 1, npc = Vector3.new(5750, 620, -2550), mob = Vector3.new(5800, 620, -2500) },
+        { lo = 2100, hi = 2299, mon = "Guardian", quest = "GreatTreeQuest", idx = 1, npc = Vector3.new(-2750, 700, -4550), mob = Vector3.new(-2700, 700, -4500) },
+        { lo = 2300, hi = 2500, mon = "Tiki", quest = "TikiQuest", idx = 1, npc = Vector3.new(-16550, 30, 950), mob = Vector3.new(-16500, 30, 1000) },
+    },
 }
 
 local function findChest(origin)
@@ -98,6 +135,19 @@ local function handleDeath()
     return false
 end
 
+local function getQuestData(level)
+    local sea = 1
+    if level >= 1500 then sea = 3
+    elseif level >= 700 then sea = 2 end
+    local list = QUESTS[sea] or QUESTS[1]
+    for _, q in ipairs(list) do
+        if level >= q.lo and level <= q.hi then
+            return q
+        end
+    end
+    return list[#list]
+end
+
 local function getCurrentQuestTitle()
     local pg = player:FindFirstChild("PlayerGui")
     local main = pg and pg:FindFirstChild("Main")
@@ -110,15 +160,11 @@ local function getCurrentQuestTitle()
     return nil
 end
 
-local function tryAcceptQuest(isl)
-    if isl and isl.npc then
-        Shared.teleportTo(isl.npc, State.TweenSpeed)
-        task.wait(0.15)
-    end
-    pcall(function() Shared.invokeCommF("GetQuest") end)
-    if isl then
-        pcall(function() Shared.invokeCommF("StartQuest", isl.mob, isl.level) end)
-    end
+local function tryAcceptQuest(q)
+    if not q then return end
+    Shared.teleportTo(q.npc, State.TweenSpeed)
+    task.wait(0.15)
+    pcall(function() Shared.invokeCommF("StartQuest", q.quest, q.idx) end)
 end
 
 local function collectStatsList()
@@ -127,7 +173,7 @@ local function collectStatsList()
     if State.StatDefense then table.insert(list, "Defense") end
     if State.StatSword then table.insert(list, "Sword") end
     if State.StatGun then table.insert(list, "Gun") end
-    if State.StatFruit then table.insert(list, "Fruit") end
+    if State.StatFruit then table.insert(list, "Blox Fruit") end
     return list
 end
 
@@ -235,11 +281,10 @@ local function startLoop(tab)
 
             if State.AutoLevel then
                 local myLv = Shared.getPlayerLevel()
-                local sea = Data:SeaForLevel(myLv)
-                local isl = Data:IslandForLevel(myLv, sea)
+                local q = getQuestData(myLv)
                 local questTitle = getCurrentQuestTitle()
                 if not questTitle then
-                    tryAcceptQuest(isl)
+                    tryAcceptQuest(q)
                     task.wait(0.2)
                 else
                     local enemies = Shared.getEnemies(hrp.Position, 5000)
@@ -269,7 +314,7 @@ local function startLoop(tab)
                             useSelectedSkills()
                         end
                     else
-                        if isl then Shared.teleportTo(isl.pos, State.TweenSpeed) end
+                        if q then Shared.teleportTo(q.mob, State.TweenSpeed) end
                     end
                 end
             end
@@ -337,14 +382,14 @@ return {
     Name = "Farm",
     Order = 2,
     Build = function(tab, UI)
-        local combat = tab:Section("Combat (Supported)")
+        local combat = tab:Section("Combat")
         UI.Element.Toggle.new(combat, { Name = "Fast Attack", Callback = function(v) State.FastAttack = v end })
         UI.Element.Toggle.new(combat, { Name = "Auto Buso (Haki)", Callback = function(v) State.AutoBuso = v end })
         UI.Element.Toggle.new(combat, { Name = "Auto Ken (Observation)", Callback = function(v) State.AutoKen = v end })
         UI.Element.Dropdown.new(combat, {
             Name = "Auto Skills",
             Options = { "Z", "X", "C", "V", "F" },
-            Default = { "Z", "X" },
+            Default = {},
             Multi = true,
             Callback = function(v) State.SkillKeys = v end,
         })
@@ -371,11 +416,19 @@ return {
 
         local stats = tab:Section("Auto Stats")
         UI.Element.Toggle.new(stats, { Name = "Auto Stats", Callback = function(v) State.AutoStats = v end })
-        UI.Element.Toggle.new(stats, { Name = "Melee", Default = true, Callback = function(v) State.StatMelee = v end })
-        UI.Element.Toggle.new(stats, { Name = "Defense", Default = true, Callback = function(v) State.StatDefense = v end })
-        UI.Element.Toggle.new(stats, { Name = "Sword", Default = true, Callback = function(v) State.StatSword = v end })
-        UI.Element.Toggle.new(stats, { Name = "Gun", Default = false, Callback = function(v) State.StatGun = v end })
-        UI.Element.Toggle.new(stats, { Name = "Blox Fruit", Default = true, Callback = function(v) State.StatFruit = v end })
+        UI.Element.Dropdown.new(stats, {
+            Name = "Stats",
+            Options = { "Melee", "Defense", "Sword", "Gun", "Blox Fruit" },
+            Default = { "Melee", "Defense", "Sword", "Blox Fruit" },
+            Multi = true,
+            Callback = function(v)
+                State.StatMelee = table.find(v, "Melee") ~= nil
+                State.StatDefense = table.find(v, "Defense") ~= nil
+                State.StatSword = table.find(v, "Sword") ~= nil
+                State.StatGun = table.find(v, "Gun") ~= nil
+                State.StatFruit = table.find(v, "Blox Fruit") ~= nil
+            end,
+        })
 
         local sea = tab:Section("Auto Sea Unlock")
         UI.Element.Toggle.new(sea, { Name = "Auto Sea 2 (Lv 700+)", Callback = function(v) State.AutoSea2 = v end })
