@@ -55,11 +55,20 @@ task.spawn(function()
     for _, filename in ipairs(files) do
         local okMod, mod = pcall(Core.Import, "Games/BloxFruit/" .. filename)
         if okMod and type(mod) == "table" then
-            local tabName = mod.Name or filename:gsub("%.luau$", "")
-            local order = mod.Order or 999
+            if type(mod.Build) == "function" then
+                local tabName = mod.Name or filename:gsub("%.luau$", "")
+                local order = mod.Order or 999
+                table.insert(modules, {
+                    name = tabName,
+                    order = order,
+                    mod = mod,
+                    file = filename,
+                })
+            end
+        elseif okMod and type(mod) == "function" then
             table.insert(modules, {
-                name = tabName,
-                order = order,
+                name = filename:gsub("%.luau$", ""),
+                order = 999,
                 mod = mod,
                 file = filename,
             })
