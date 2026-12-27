@@ -150,11 +150,9 @@ end
 
 return {
     Name = "Home",
-    Icon = "🏠",
     Order = 1,
     Build = function(tab, UI)
         local Theme = UI.Theme
-        local RunService = game:GetService("RunService")
 
         local function makeFrame(parent, props)
             local f = Instance.new("Frame")
@@ -226,7 +224,7 @@ return {
             ZIndex = 4,
         })
         round(profileCard, 12)
-        local cardStroke = addStroke(profileCard, Theme.Colors.Accent, 1.5, 0.4)
+        addStroke(profileCard, Theme.Colors.Accent, 1.5, 0.4)
 
         local cardGrad = Instance.new("UIGradient")
         cardGrad.Color = ColorSequence.new({
@@ -251,7 +249,7 @@ return {
         avatarRingGrad.Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, Theme.Colors.Accent),
             ColorSequenceKeypoint.new(0.5, Theme.Colors.AccentLight),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(139, 92, 246)),
+            ColorSequenceKeypoint.new(1, Theme.Colors.AccentViolet),
         })
         avatarRingGrad.Rotation = 30
         avatarRingGrad.Parent = avatarRing
@@ -347,8 +345,8 @@ return {
 
         local syncBtn = makeBtn(profileCard, {
             Name = "Sync",
-            Size = UDim2.new(0, 72, 0, 26),
-            Position = UDim2.new(1, -86, 0, 14),
+            Size = UDim2.new(0, 68, 0, 26),
+            Position = UDim2.new(1, -84, 0, 14),
             BackgroundColor3 = Theme.Colors.Surface2,
             BackgroundTransparency = 0.15,
             ZIndex = 7,
@@ -356,13 +354,38 @@ return {
         round(syncBtn, 8)
         addStroke(syncBtn, Theme.Colors.StrokeLight, 1, 0.4)
         makeLabel(syncBtn, {
-            Text = "↻ Sync",
+            Text = "Sync",
             Size = UDim2.new(1, 0, 1, 0),
             TextSize = 12,
             Font = Theme.Font.Bold,
             TextColor3 = Theme.Colors.Text,
             TextXAlignment = Enum.TextXAlignment.Center,
             ZIndex = 8,
+        })
+
+        local redeemSec = tab:Section("Redeem Code")
+        local codes = {
+            "JULYUPDATE_RESET", "staffbattle", "Sub2CaptainMaui",
+            "SUB2GAMERROBOT_RESET1", "KittGaming", "Sub2Fer999",
+            "Enyu_is_Pro", "Magicbus", "ENYU_IS_PRO", "FUDD10",
+            "BIGNEWS", "THEGREATACE", "SUB2GAMERROBOT_EXP1",
+            "STRAWHATMAIME", "SUB2OFFICIALNOOBIE", "SUB2NOOBMASTER123",
+            "SUB2DAIGROCK", "AXIORE", "TANTAIGAMIMG", "STRAWHATMAINE",
+            "JCWK", "FUDD10_V2", "MAGICBIS", "TY_FOR_WATCHING",
+            "STARCODEHEO", "Chandler", "fudd10", "fudd10_V2", "KITT_RESET",
+        }
+
+        UI.Element.Button.new(redeemSec, {
+            Name = "Redeem All Codes",
+            Callback = function()
+                local Remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+                local Redeem = Remotes and Remotes:FindFirstChild("Redeem")
+                if not Redeem then return end
+                for _, code in ipairs(codes) do
+                    pcall(function() Redeem:InvokeServer(code) end)
+                    task.wait(0.15)
+                end
+            end,
         })
 
         profileSec:AddRow({ Instance = profileCard })
@@ -433,10 +456,10 @@ return {
             return val
         end
 
-        local beliVal = makeStatCard(1, "BELI", Theme.Colors.Success, "$ Beli", true)
-        local fragVal = makeStatCard(2, "FRAGMENTS", Theme.Colors.AccentLight, "◆ Fragments", true)
-        local lvVal = makeStatCard(3, "LEVEL", Theme.Colors.Text, "☆ Level", false)
-        local ageVal = makeStatCard(4, "ACCOUNT AGE", Theme.Colors.Text, "▤ Account Age", false)
+        local beliVal = makeStatCard(1, "BELI", Theme.Colors.Success, "Currency", true)
+        local fragVal = makeStatCard(2, "FRAGMENTS", Theme.Colors.AccentLight, "Currency", true)
+        local lvVal = makeStatCard(3, "LEVEL", Theme.Colors.Text, "Character", false)
+        local ageVal = makeStatCard(4, "ACCOUNT AGE", Theme.Colors.Text, "Days Played", false)
 
         statsSec:AddRow({ Instance = statsRow })
 
@@ -534,7 +557,7 @@ return {
         })
 
         makeLabel(aboutCard, {
-            Text = "Modular script framework with Dark Glass UI, auto-tab discovery, blue sweep border, blur loading intro, draggable floating toggle and clean element library.",
+            Text = "Modular script framework with Dark Glass UI, auto-tab discovery, animated border, blur loading intro, draggable floating toggle and clean element library.",
             Size = UDim2.new(1, 0, 0, 32),
             AutomaticSize = Enum.AutomaticSize.Y,
             TextSize = 12,
@@ -546,11 +569,11 @@ return {
         })
 
         local features = {
-            "• Auto-discovers tabs from Games/BloxFruit/*.luau",
-            "• Animated blue border sweep and blur Intro",
-            "• Draggable floating toggle + minimize to pill",
-            "• Elements: Button, Toggle, Slider, Dropdown, Input, Keybind, Label",
-            "• Modules: Home, Farm, Boss, Material, Sea Events, Raid, Teleport, Misc, Config",
+            "- Auto-discovers tabs from Games/BloxFruit/*.luau",
+            "- Animated border sweep and blur Intro",
+            "- Draggable floating toggle and minimize button",
+            "- Elements: Button, Toggle, Slider, Dropdown, Input, Keybind, Label",
+            "- Modules: Home, Farm, Teleport, Boss, Material, Sea Events, Raid, Misc, Config",
         }
 
         for i, feat in ipairs(features) do
