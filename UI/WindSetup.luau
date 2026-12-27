@@ -1,4 +1,3 @@
-local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
 local WindSetup = {}
@@ -29,14 +28,11 @@ function WindSetup.CreateWindow(opts)
     local Window = WindUI:CreateWindow({
         Title = opts.Title or "ONYX",
         Author = opts.Author or "EROOTG",
-        Icon = "solar:folder-2-bold-duotone",
-        Theme = "Mellowsi",
+        Icon = "door-open",
         Size = UDim2.fromOffset(720, 520),
-        HideSearchBar = false,
-        Topbar = {
-            Height = 44,
-            ButtonsType = "Mac",
-        },
+        Theme = "Dark",
+        Resizable = true,
+        ToggleKey = Enum.KeyCode.RightShift,
         OpenButton = {
             Title = "ONYX",
             Enabled = true,
@@ -44,22 +40,11 @@ function WindSetup.CreateWindow(opts)
             Scale = 0.5,
             Color = ColorSequence.new(Color3.fromHex("#0ea5e9"), Color3.fromHex("#67e8f9")),
         },
+        Topbar = {
+            Height = 44,
+            ButtonsType = "Mac",
+        },
     })
-
-    local visible = true
-    local toggleKey = Enum.KeyCode.RightShift
-
-    UserInputService.InputBegan:Connect(function(input, gp)
-        if gp then return end
-        if input.KeyCode == toggleKey then
-            visible = not visible
-            if visible then
-                pcall(function() Window:Open() end)
-            else
-                pcall(function() Window:Close() end)
-            end
-        end
-    end)
 
     return Window, WindUI
 end
