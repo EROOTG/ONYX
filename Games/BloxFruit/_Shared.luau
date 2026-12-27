@@ -43,15 +43,6 @@ function Shared.getPlayerLevel()
     return 1
 end
 
-function Shared.getPoints()
-    local data = player:FindFirstChild("Data")
-    if data then
-        local p = data:FindFirstChild("Points")
-        if p and p:IsA("ValueBase") then return p.Value end
-    end
-    return 0
-end
-
 function Shared.fireCommando(cmd, a, b)
     if not Commando then return end
     pcall(function() Commando:FireServer(cmd, a, b) end)
@@ -166,15 +157,15 @@ function Shared.fastAttack()
     if not char or not hrp then return end
     local tool = char:FindFirstChildOfClass("Tool")
     if not tool then return end
-    local tip = string.lower(tostring(tool.ToolTip or ""))
-    if tip ~= "melee" and tip ~= "sword" and tip ~= "blox fruit" then return end
+    local tip = tool.ToolTip
+    if tip ~= "Melee" and tip ~= "Sword" and tip ~= "Blox Fruit" then return end
 
     local enemies = Shared.getEnemies(hrp.Position, 1000)
     local targetPart = enemies[1] and enemies[1].root or nil
 
     if Net then
-        local attackRemote = Net:FindFirstChild("RE/RegisterAttack")
-        local hitRemote = Net:FindFirstChild("RE/RegisterHit")
+        local attackRemote = Net:FindFirstChild("RE/RegisterAttack") or Net:FindFirstChild("RegisterAttack")
+        local hitRemote = Net:FindFirstChild("RE/RegisterHit") or Net:FindFirstChild("RegisterHit")
         if attackRemote then
             pcall(function() attackRemote:FireServer(0.01) end)
         end
@@ -200,7 +191,7 @@ function Shared.autoStats(statNames, amount)
         Defense = "Defense",
         Sword = "Sword",
         Gun = "Gun",
-        Fruit = "Demon Fruit",
+        ["Blox Fruit"] = "Demon Fruit",
     }
     for _, name in ipairs(statNames) do
         local apiName = map[name]
