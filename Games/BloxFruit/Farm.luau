@@ -5,7 +5,6 @@ local CollectionService = game:GetService("CollectionService")
 local VirtualUser = game:GetService("VirtualUser")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 local Players = game:GetService("Players")
-
 local player = Players.LocalPlayer
 
 local State = {
@@ -14,7 +13,8 @@ local State = {
     AutoKen = false,
     SkillKeys = { "Z", "X" },
     SkillDelay = 0.35,
-    AutoEquip = true,
+    AutoEquip = false,
+    EquipWeapon = "Melee",
     AutoRespawn = true,
     AntiAFK = true,
 
@@ -26,6 +26,13 @@ local State = {
 
     AutoSea2 = false,
     AutoSea3 = false,
+
+    AutoStats = false,
+    StatMelee = true,
+    StatDefense = true,
+    StatSword = true,
+    StatGun = false,
+    StatFruit = true,
 
     AutoMastery = false,
     MasteryIsland = "Cake",
@@ -64,34 +71,6 @@ local function findChest(origin)
     return best
 end
 
-local function equipAnyWeapon()
-    if not State.AutoEquip then return end
-    local char = player.Character
-    if not char then return end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if not hum or char:FindFirstChildOfClass("Tool") then return end
-    local bp = player:FindFirstChild("Backpack")
-    if not bp then return end
-    for _, tool in ipairs(bp:GetChildren()) do
-        if tool:IsA("Tool") then
-            local tip = string.lower(tostring(tool.ToolTip or ""))
-            if tip == "melee" or tip == "sword" or tip == "blox fruit" then
-                pcall(function() hum:EquipTool(tool) end)
-                return
-            end
-        end
-    end
-end
-
-local function checkBusoKen()
-    if State.AutoBuso then
-        pcall(function() Shared.invokeCommF("Buso") end)
-    end
-    if State.AutoKen then
-        pcall(function() Shared.invokeCommF("Ken") end)
-    end
-end
-
 local function useSelectedSkills()
     if type(State.SkillKeys) ~= "table" or #State.SkillKeys == 0 then return end
     for _, name in ipairs(State.SkillKeys) do
@@ -119,27 +98,14 @@ local function handleDeath()
     return false
 end
 
-local function antiAFK()
-    if not State.AntiAFK then return end
-    pcall(function()
-        VirtualUser:CaptureController()
-        VirtualUser:ClickButton1(Vector2.new(0, 0))
-    end)
-end
-
-local function getCurrentQuestInfo()
+local function getCurrentQuestTitle()
     local pg = player:FindFirstChild("PlayerGui")
     local main = pg and pg:FindFirstChild("Main")
     local quest = main and main:FindFirstChild("Quest")
     if quest and quest.Visible then
-        local title = quest:FindFirstChild("TitleFrame") and quest.TitleFrame:FindFirstChild("Title")
-        if title and title.Text ~= "" then
-            return title.Text
-        end
-    end
-    local ok, res = pcall(function() return Shared.invokeCommF("GetQuest") end)
-    if ok and type(res) == "table" then
-        return res[1] or res.Name
+        local tf = quest:FindFirstChild("TitleFrame")
+        local t = tf and tf:FindFirstChild("Title")
+        if t and t.Text ~= "" then return t.Text end
     end
     return nil
 end
@@ -155,26 +121,14 @@ local function tryAcceptQuest(isl)
     end
 end
 
-local function tryAcceptBossQuest()
-    pcall(function() Shared.invokeCommF("GetBossQuest", true) end)
-    pcall(function() Shared.invokeCommF("BossQuest", true) end)
-end
-
-local function performFastAttack(char, hrp)
-    equipAnyWeapon()
-    Shared.fireCommando("FastAttack")
-    local enemies = Shared.getEnemies(hrp.Position, State.KillAuraRange)
-    if enemies[1] then
-        Shared.attackEnemy(enemies[1])
-    end
-    local tool = char:FindFirstChildOfClass("Tool")
-    if tool then
-        pcall(function()
-            local md = tool:FindFirstChild("MouseDown")
-            if md then md:Fire() end
-        end)
-    end
-    useSelectedSkills()
+local function collectStatsList()
+    local list = {}
+    if State.StatMelee then table.insert(list, "Melee") end
+    if State.StatDefense then table.insert(list, "Defense") end
+    if State.StatSword then table.insert(list, "Sword") end
+    if State.StatGun then table.insert(list, "Gun") end
+    if State.StatFruit then table.insert(list, "Fruit") end
+    return list
 end
 
 local started = false
@@ -195,12 +149,13 @@ local function startLoop(tab)
                 break
             end
 
-            antiAFK()
+            if State.AntiAFK then Shared.antiAFK() end
             if handleDeath() then continue end
 
             local anyActive = State.FastAttack or State.KillAura or State.AutoLevel
                 or State.AutoBoss or State.AutoSea2 or State.AutoSea3
-                or State.AutoMastery or State.AutoBone or State.AutoFragment or State.AutoChest
+                or State.AutoStats or State.AutoMastery or State.AutoBone
+                or State.AutoFragment or State.AutoChest
             if not anyActive then
                 task.wait(0.15)
                 continue
@@ -212,10 +167,19 @@ local function startLoop(tab)
                 continue
             end
 
-            checkBusoKen()
+            Shared.checkAuras(State.AutoBuso, State.AutoKen)
+
+            if State.AutoEquip then
+                Shared.equipWeapon(State.EquipWeapon)
+            end
+
+            if State.AutoStats then
+                Shared.autoStats(collectStatsList(), 1)
+            end
 
             if State.FastAttack then
-                performFastAttack(char, hrp)
+                Shared.fastAttack()
+                useSelectedSkills()
             end
 
             if State.KillAura then
@@ -227,8 +191,7 @@ local function startLoop(tab)
             end
 
             if State.AutoSea2 then
-                local lv = Shared.getPlayerLevel()
-                if lv >= 700 then
+                if Shared.getPlayerLevel() >= 700 then
                     Shared.teleportTo(Data.SeaUnlock[2].Pos, State.TweenSpeed)
                     Shared.invokeCommF("TravelDressrosa")
                 else
@@ -237,8 +200,7 @@ local function startLoop(tab)
             end
 
             if State.AutoSea3 then
-                local lv = Shared.getPlayerLevel()
-                if lv >= 1500 then
+                if Shared.getPlayerLevel() >= 1500 then
                     Shared.teleportTo(Data.SeaUnlock[3].Pos, State.TweenSpeed)
                     Shared.invokeCommF("TravelZou")
                 else
@@ -247,7 +209,7 @@ local function startLoop(tab)
             end
 
             if State.AutoBoss then
-                tryAcceptBossQuest()
+                pcall(function() Shared.invokeCommF("GetBossQuest", true) end)
                 local bossesFolder = workspace:FindFirstChild(Data.BossesFolder)
                 if bossesFolder then
                     local myLv = Shared.getPlayerLevel()
@@ -275,14 +237,14 @@ local function startLoop(tab)
                 local myLv = Shared.getPlayerLevel()
                 local sea = Data:SeaForLevel(myLv)
                 local isl = Data:IslandForLevel(myLv, sea)
-                local questText = getCurrentQuestInfo()
-                if not questText then
+                local questTitle = getCurrentQuestTitle()
+                if not questTitle then
                     tryAcceptQuest(isl)
                     task.wait(0.2)
                 else
                     local enemies = Shared.getEnemies(hrp.Position, 5000)
                     local target = nil
-                    local qLower = string.lower(questText)
+                    local qLower = string.lower(questTitle)
                     for _, e in ipairs(enemies) do
                         local nLower = string.lower(e.model.Name)
                         if string.find(qLower, nLower, 1, true) or string.find(nLower, qLower, 1, true) then
@@ -302,23 +264,19 @@ local function startLoop(tab)
                         if target.dist > 15 then
                             Shared.teleportTo(target.root.Position + Vector3.new(0, 3, 6), State.TweenSpeed)
                         else
-                            equipAnyWeapon()
                             Shared.attackEnemy(target)
-                            if State.FastAttack then Shared.fireCommando("FastAttack") end
+                            if State.FastAttack then Shared.fastAttack() end
                             useSelectedSkills()
                         end
                     else
-                        if isl then
-                            Shared.teleportTo(isl.pos, State.TweenSpeed)
-                        end
+                        if isl then Shared.teleportTo(isl.pos, State.TweenSpeed) end
                     end
                 end
             end
 
             if State.AutoMastery then
                 local info = Data.Mastery[State.MasteryIsland] or Data.Mastery.Cake
-                local basePos = info.pos
-                local enemies = Shared.getEnemies(basePos, 500)
+                local enemies = Shared.getEnemies(info.pos, 500)
                 local target = enemies[1]
                 if target and target.root and target.root.Parent then
                     if target.dist > 15 then
@@ -329,7 +287,7 @@ local function startLoop(tab)
                         useSelectedSkills()
                     end
                 else
-                    Shared.teleportTo(basePos, State.TweenSpeed)
+                    Shared.teleportTo(info.pos, State.TweenSpeed)
                 end
             end
 
@@ -391,7 +349,13 @@ return {
             Callback = function(v) State.SkillKeys = v end,
         })
         UI.Element.Slider.new(combat, { Name = "Skill Delay", Min = 0.1, Max = 1.0, Step = 0.05, Default = 0.35, Callback = function(v) State.SkillDelay = v end })
-        UI.Element.Toggle.new(combat, { Name = "Auto Equip Weapon", Default = true, Callback = function(v) State.AutoEquip = v end })
+        UI.Element.Toggle.new(combat, { Name = "Auto Equip Weapon", Default = false, Callback = function(v) State.AutoEquip = v end })
+        UI.Element.Dropdown.new(combat, {
+            Name = "Weapon Type",
+            Options = { "Melee", "Sword", "Gun", "Devil" },
+            Default = "Melee",
+            Callback = function(v) State.EquipWeapon = v == "Devil" and "Fruit" or v end,
+        })
         UI.Element.Toggle.new(combat, { Name = "Auto Respawn", Default = true, Callback = function(v) State.AutoRespawn = v end })
         UI.Element.Toggle.new(combat, { Name = "Anti-AFK", Default = true, Callback = function(v) State.AntiAFK = v end })
         UI.Element.Slider.new(combat, { Name = "Tick Delay", Min = 0.05, Max = 0.5, Step = 0.01, Default = 0.12, Callback = function(v) State.Delay = v end })
@@ -404,6 +368,14 @@ return {
         local lvl = tab:Section("Farm Level")
         UI.Element.Toggle.new(lvl, { Name = "Auto Farm Level", Callback = function(v) State.AutoLevel = v end })
         UI.Element.Toggle.new(lvl, { Name = "Auto Farm Boss Quest", Callback = function(v) State.AutoBoss = v end })
+
+        local stats = tab:Section("Auto Stats")
+        UI.Element.Toggle.new(stats, { Name = "Auto Stats", Callback = function(v) State.AutoStats = v end })
+        UI.Element.Toggle.new(stats, { Name = "Melee", Default = true, Callback = function(v) State.StatMelee = v end })
+        UI.Element.Toggle.new(stats, { Name = "Defense", Default = true, Callback = function(v) State.StatDefense = v end })
+        UI.Element.Toggle.new(stats, { Name = "Sword", Default = true, Callback = function(v) State.StatSword = v end })
+        UI.Element.Toggle.new(stats, { Name = "Gun", Default = false, Callback = function(v) State.StatGun = v end })
+        UI.Element.Toggle.new(stats, { Name = "Blox Fruit", Default = true, Callback = function(v) State.StatFruit = v end })
 
         local sea = tab:Section("Auto Sea Unlock")
         UI.Element.Toggle.new(sea, { Name = "Auto Sea 2 (Lv 700+)", Callback = function(v) State.AutoSea2 = v end })
