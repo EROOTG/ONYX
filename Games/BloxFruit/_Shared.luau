@@ -53,11 +53,6 @@ function Shared.getPoints()
     return 0
 end
 
-function Shared.fireCommando(cmd, a, b)
-    if not CommF then return end
-    pcall(function() CommF_:InvokeServer(cmd, a, b) end)
-end
-
 function Shared.invokeCommF(cmd, a, b)
     if not CommF then return nil end
     local ok, res = pcall(function() return CommF_:InvokeServer(cmd, a, b) end)
@@ -195,7 +190,8 @@ end
 
 function Shared.autoStats(statNames, amount)
     if not CommF then return end
-    if Shared.getPoints() < 1 then return end
+    local points = Shared.getPoints()
+    if points < 1 then return end
     local map = {
         Melee = "Melee",
         Defense = "Defense",
@@ -216,7 +212,7 @@ function Shared.checkAuras(autoBuso, autoKen)
     local char = player.Character
     if not char then return end
     if autoBuso then
-        local hasBuso = char:FindFirstChild("HasBuso") or CollectionService:HasTag(char, "Buso")
+        local hasBuso = char:FindFirstChild("HasBuso")
         if not hasBuso then
             pcall(function() CommF_:InvokeServer("Buso") end)
         end
@@ -224,7 +220,6 @@ function Shared.checkAuras(autoBuso, autoKen)
     if autoKen then
         local hasKen = char:FindFirstChild("HasKen")
         if not hasKen then
-            pcall(function() CommF_:InvokeServer("Ken") end)
             if CommE then
                 pcall(function() CommE:FireServer("Ken", true) end)
             end
