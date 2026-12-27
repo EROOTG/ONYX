@@ -6,11 +6,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local VirtualUser = game:GetService("VirtualUser")
 local VirtualInputManager = game:GetService("VirtualInputManager")
+local CollectionService = game:GetService("CollectionService")
 
 local player = Players.LocalPlayer
 local Remotes = ReplicatedStorage:FindFirstChild("Remotes")
 local CommF = Remotes and Remotes:FindFirstChild(Data.Remotes.CommF)
-local Commando = Remotes and Remotes:FindFirstChild(Data.Remotes.Commando)
+local CommE = Remotes and Remotes:FindFirstChild("CommE")
 
 local Shared = {}
 Shared.Data = Data
@@ -43,9 +44,18 @@ function Shared.getPlayerLevel()
     return 1
 end
 
+function Shared.getPoints()
+    local data = player:FindFirstChild("Data")
+    if data then
+        local p = data:FindFirstChild("Points")
+        if p and p:IsA("ValueBase") then return p.Value end
+    end
+    return 0
+end
+
 function Shared.fireCommando(cmd, a, b)
-    if not Commando then return end
-    pcall(function() Commando:FireServer(cmd, a, b) end)
+    if not CommF then return end
+    pcall(function() CommF_:InvokeServer(cmd, a, b) end)
 end
 
 function Shared.invokeCommF(cmd, a, b)
@@ -142,7 +152,6 @@ function Shared.attackEnemy(enemy)
     if not char or not hrp or not enemy.root or not enemy.root.Parent then return end
     local targetPos = enemy.root.Position + enemy.root.CFrame.LookVector * 2.5
     hrp.CFrame = CFrame.new(targetPos, enemy.root.Position)
-    Shared.fireCommando("Attack", enemy.root)
     local tool = char:FindFirstChildOfClass("Tool")
     if tool then
         pcall(function()
@@ -164,14 +173,14 @@ function Shared.fastAttack()
     local targetPart = enemies[1] and enemies[1].root or nil
 
     if Net then
-        local attackRemote = Net:FindFirstChild("RE/RegisterAttack") or Net:FindFirstChild("RegisterAttack")
-        local hitRemote = Net:FindFirstChild("RE/RegisterHit") or Net:FindFirstChild("RegisterHit")
+        local attackRemote = Net:FindFirstChild("RE/RegisterAttack")
+        local hitRemote = Net:FindFirstChild("RE/RegisterHit")
         if attackRemote then
             pcall(function() attackRemote:FireServer(0.01) end)
         end
         if hitRemote and targetPart then
             local hitList = {}
-            for i = 1, math.min(#enemies, 2) do
+            for i = 1, math.min(#enemies, 3) do
                 table.insert(hitList, enemies[i].root)
             end
             pcall(function() hitRemote:FireServer(targetPart, hitList) end)
@@ -186,6 +195,7 @@ end
 
 function Shared.autoStats(statNames, amount)
     if not CommF then return end
+    if Shared.getPoints() < 1 then return end
     local map = {
         Melee = "Melee",
         Defense = "Defense",
@@ -197,31 +207,28 @@ function Shared.autoStats(statNames, amount)
         local apiName = map[name]
         if apiName then
             pcall(function() CommF_:InvokeServer("AddPoint", apiName, amount or 1) end)
-        end
-    end
-end
-
-function Shared.useSkills()
-    local keys = { Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V, Enum.KeyCode.F }
-    for _, key in ipairs(keys) do
-        pcall(function()
-            VirtualUser:CaptureController()
-            VirtualUser:ClickButton1(Vector2.new(0, 0))
-            VirtualInputManager:SendKeyEvent(true, key, false, game)
             task.wait(0.05)
-            VirtualInputManager:SendKeyEvent(false, key, false, game)
-        end)
+        end
     end
 end
 
 function Shared.checkAuras(autoBuso, autoKen)
     local char = player.Character
     if not char then return end
-    if autoBuso and not char:FindFirstChild("HasBuso") then
-        pcall(function() CommF_:InvokeServer("Buso") end)
+    if autoBuso then
+        local hasBuso = char:FindFirstChild("HasBuso") or CollectionService:HasTag(char, "Buso")
+        if not hasBuso then
+            pcall(function() CommF_:InvokeServer("Buso") end)
+        end
     end
-    if autoKen and not char:FindFirstChild("HasKen") then
-        pcall(function() CommF_:InvokeServer("Ken") end)
+    if autoKen then
+        local hasKen = char:FindFirstChild("HasKen")
+        if not hasKen then
+            pcall(function() CommF_:InvokeServer("Ken") end)
+            if CommE then
+                pcall(function() CommE:FireServer("Ken", true) end)
+            end
+        end
     end
 end
 
