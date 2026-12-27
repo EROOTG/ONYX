@@ -949,7 +949,7 @@ function Element.Slider.new(section, opts)
     return self
 end
 
-EElement.Dropdown = {}
+Element.Dropdown = {}
 Element.Dropdown.__index = Element.Dropdown
 
 function Element.Dropdown.new(section, opts)
@@ -964,7 +964,9 @@ function Element.Dropdown.new(section, opts)
     if self.Multi then
         self.Value = {}
         if type(opts.Default) == "table" then
-            for _, v in ipairs(opts.Default) do table.insert(self.Value, v) end
+            for _, v in ipairs(opts.Default) do
+                table.insert(self.Value, v)
+            end
         end
     else
         self.Value = opts.Default or self.Options[1]
@@ -1005,7 +1007,7 @@ function Element.Dropdown.new(section, opts)
     lbl(header, {
         Name = "Label",
         Text = self.Name,
-        Size = UDim2.new(1, -135, 1, 0),
+        Size = UDim2.new(1, -140, 1, 0),
         Position = UDim2.new(0, 10, 0, 0),
         TextSize = Theme.FontSize.Row,
         TextColor3 = Theme.Colors.Text,
@@ -1016,8 +1018,8 @@ function Element.Dropdown.new(section, opts)
     local valLabel = lbl(header, {
         Name = "Value",
         Text = displayValue(),
-        Size = UDim2.new(0, 85, 1, 0),
-        Position = UDim2.new(1, -105, 0, 0),
+        Size = UDim2.new(0, 72, 1, 0),
+        Position = UDim2.new(1, -100, 0, 0),
         TextSize = Theme.FontSize.Row,
         TextColor3 = Theme.Colors.AccentLight,
         TextXAlignment = Enum.TextXAlignment.Right,
@@ -1055,8 +1057,7 @@ function Element.Dropdown.new(section, opts)
 
     local function refreshOptions()
         for _, item in ipairs(optionButtons) do
-            local active = self.Multi
-                and table.find(self.Value, item.opt) ~= nil
+            local active = self.Multi and table.find(self.Value, item.opt) ~= nil
             if active then
                 item.Button.BackgroundColor3 = Theme.Colors.AccentDim
                 item.Label.TextColor3 = Theme.Colors.Text
