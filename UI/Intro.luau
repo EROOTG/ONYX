@@ -3,7 +3,6 @@ local Theme = Packages.Bundles:Import("UI/Theme.luau")
 local Effects = Packages.Bundles:Import("UI/Effects.luau")
 
 local RunService = game:GetService("RunService")
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 
 local Intro = {}
@@ -66,7 +65,6 @@ function Intro.new(opts)
     self._stepIndex = 0
     self._statusGen = 0
     self._pct = 0
-    self._pulseT = 0
 
     self.Title    = opts.Title    or "ONYX"
     self.Subtitle = opts.Subtitle or "BLOX FRUITS"
@@ -120,9 +118,7 @@ function Intro:_build()
     border.Stroke.Transparency = 1
     if border.Inner then border.Inner.Transparency = 1 end
     self.Border = border
-
     self.Card = card
-    self._initialGlassGrad = glassGrad
 
     local slot = Instance.new("Frame")
     slot.Name = "LogoSlot"
@@ -135,6 +131,7 @@ function Intro:_build()
     self.LogoSlot = slot
 
     local logoHolder, logoImg = Effects.buildLogo(slot, 92, 4, self.Logo)
+    self.LogoHolder = logoHolder
     self.LogoImage = logoImg
 
     local title = makeText(card, {
@@ -259,33 +256,6 @@ function Intro:_appear()
             Effects.tween(self.LogoImage, { ImageTransparency = 0 }, 0.25)
         end
     end)
-
-    self:_startPulse()
-end
-
-function Intro:_startPulse()
-    if self._heartbeat then return end
-    local token = {}
-    self._pulseToken = token
-    self._pulseT = 0
-    self._heartbeat = RunService.Heartbeat:Connect(function(dt)
-        if not self._alive or self._pulseToken ~= token then
-            if self._heartbeat then
-                pcall(function() self._heartbeat:Disconnect() end)
-                self._heartbeat = nil
-            end
-            return
-        end
-        self._pulseT = self._pulseT + dt
-    end)
-end
-
-function Intro:_stopPulse()
-    self._pulseToken = nil
-    if self._heartbeat then
-        pcall(function() self._heartbeat:Disconnect() end)
-        self._heartbeat = nil
-    end
 end
 
 function Intro:SetProgress(pct, text)
@@ -328,7 +298,6 @@ end
 function Intro:Fail(msg)
     if not self._alive or self._complete then return end
     self._failed = true
-    self:_stopPulse()
     self.Border.Gradient.Color = ColorSequence.new(Theme.Colors.Danger)
     self.Border.Gradient.Rotation = 0
     Effects.tween(self.Fill, { BackgroundColor3 = Theme.Colors.Danger }, 0.15)
@@ -339,7 +308,6 @@ end
 function Intro:Complete()
     if not self._alive or self._complete then return end
     self._complete = true
-    self:_stopPulse()
 
     Effects.tween(self.Fill, { Size = UDim2.new(1, 0, 1, 0) }, 0.15)
     self.PctLabel.Text = "100%"
@@ -364,9 +332,6 @@ function Intro:Complete()
     if self.LogoImage then
         Effects.tween(self.LogoImage, { ImageTransparency = 1 },     0.30)
     end
-    if self.DiamondLogo then
-        Effects.tween(self.DiamondLogo, { BackgroundTransparency = 1 }, 0.30)
-    end
     Effects.tween(self.Blur,          { Size = 0 },                  0.30)
 
     task.wait(0.35)
@@ -384,7 +349,6 @@ end
 
 function Intro:Destroy()
     self._alive = false
-    self:_stopPulse()
     if self.Border then self.Border:Destroy() end
     if self.Gui then
         self.Gui:Destroy()
