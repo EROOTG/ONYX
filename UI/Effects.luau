@@ -4,8 +4,11 @@ local Theme = Packages.Bundles:Import("UI/Theme.luau")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
+local ContentProvider = game:GetService("ContentProvider")
 
 local Effects = {}
+
+Effects.LOGO_ID = "rbxassetid://84913670264790"
 
 function Effects.tween(inst, props, dur, style, dir)
     local info = TweenInfo.new(
@@ -57,7 +60,7 @@ function Effects.applyGlass(frame, transparency)
     frame.BackgroundTransparency = transparency or Theme.Transparency.Glass
     local g = Instance.new("UIGradient")
     g.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0, Color3.fromRGB(24, 38, 62)),
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 34, 54)),
         ColorSequenceKeypoint.new(0.55, Color3.fromRGB(13, 19, 31)),
         ColorSequenceKeypoint.new(1, Color3.fromRGB(9, 13, 22)),
     })
@@ -72,7 +75,7 @@ function Effects.applyAnimatedBorder(frame, speed, thickness, withInner)
     grad.Color = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Theme.Colors.AccentLight),
         ColorSequenceKeypoint.new(0.5, Theme.Colors.Accent),
-        ColorSequenceKeypoint.new(1, Theme.Colors.AccentViolet),
+        ColorSequenceKeypoint.new(1, Theme.Colors.AccentViolet or Theme.Colors.AccentDim),
     })
     grad.Rotation = 0
     grad.Parent = strokeObj
@@ -159,7 +162,7 @@ function Effects.buildDiamondLogo(parent, size, zIndex)
     grad.Color = ColorSequence.new({
         ColorSequenceKeypoint.new(0, Theme.Colors.AccentLight),
         ColorSequenceKeypoint.new(0.5, Theme.Colors.Accent),
-        ColorSequenceKeypoint.new(1, Theme.Colors.AccentViolet),
+        ColorSequenceKeypoint.new(1, Theme.Colors.AccentViolet or Theme.Colors.AccentDim),
     })
     grad.Rotation = 35
     grad.Parent = outerStroke
@@ -189,6 +192,39 @@ function Effects.buildDiamondLogo(parent, size, zIndex)
     Effects.corner(diamondCore, 2)
 
     return box, grad
+end
+
+function Effects.buildLogo(parent, size, zIndex, imageId)
+    local z = zIndex or 4
+    local holder = Instance.new("Frame")
+    holder.Name = "LogoHolder"
+    holder.Size = UDim2.new(0, size, 0, size)
+    holder.BackgroundTransparency = 1
+    holder.BorderSizePixel = 0
+    holder.ZIndex = z
+    holder.Parent = parent
+
+    local img = Instance.new("ImageLabel")
+    img.Name = "LogoImage"
+    img.Size = UDim2.new(1, 0, 1, 0)
+    img.BackgroundTransparency = 1
+    img.Image = imageId or Effects.LOGO_ID
+    img.ScaleType = Enum.ScaleType.Fit
+    img.ZIndex = z
+    img.Parent = holder
+
+    task.spawn(function()
+        pcall(function() ContentProvider:PreloadAsync({ img }) end)
+        task.wait(0.20)
+        local ok = img and img.Parent and img.ImageRectSize.X > 0 and img.ImageRectSize.Y > 0
+        if not ok then
+            img.Visible = false
+            local fallback = Effects.buildDiamondLogo(holder, size, z)
+            fallback.Size = UDim2.new(1, 0, 1, 0)
+        end
+    end)
+
+    return holder, img
 end
 
 function Effects.drawMinus(parent, color)
@@ -260,6 +296,74 @@ function Effects.drawChevron(parent, color)
     right.ZIndex = 6
     right.Parent = box
     Effects.corner(right, 1)
+
+    return box
+end
+
+function Effects.drawIcon(parent, kind, color)
+    local c = color or Theme.Colors.TextDim
+    local box = Instance.new("Frame")
+    box.Name = "Icon_" .. tostring(kind)
+    box.Size = UDim2.new(0, 16, 0, 16)
+    box.BackgroundTransparency = 1
+    box.BorderSizePixel = 0
+    box.ZIndex = 5
+    box.Parent = parent
+
+    local function part(x, y, w, h, rot, rad)
+        local f = Instance.new("Frame")
+        f.AnchorPoint = Vector2.new(0.5, 0.5)
+        f.Position = UDim2.new(0.5, x, 0.5, y)
+        f.Size = UDim2.new(0, w, 0, h)
+        f.BackgroundColor3 = c
+        f.BorderSizePixel = 0
+        f.Rotation = rot or 0
+        f.ZIndex = 6
+        f.Parent = box
+        Effects.corner(f, rad or 1)
+        return f
+    end
+
+    if kind == "home" then
+        part(0, 2, 2, 2, 45, 0)
+        part(-3, 3, 2, 6, 0, 1)
+        part(3, 3, 2, 6, 0, 1)
+        part(0, 4, 6, 5, 0, 1)
+    elseif kind == "farm" then
+        part(-2, 0, 3, 3, 0, 1)
+        part(-2, 4, 3, 6, 0, 1)
+        part(0, -3, 8, 2, 0, 1)
+    elseif kind == "teleport" then
+        part(0, 0, 8, 2, 0, 1)
+        part(0, -3, 2, 6, 35, 1)
+        part(0, 3, 2, 6, -35, 1)
+    elseif kind == "boss" then
+        part(0, -2, 10, 3, 0, 1)
+        part(-4, 2, 3, 5, 0, 1)
+        part(4, 2, 3, 5, 0, 1)
+        part(0, 4, 4, 4, 0, 1)
+    elseif kind == "material" then
+        part(0, 0, 10, 9, 0, 2)
+        part(0, -1, 7, 2, 0, 1)
+    elseif kind == "sea" then
+        part(-3, 0, 5, 2, 0, 1)
+        part(2, 1, 5, 2, 0, 1)
+        part(-2, 4, 6, 2, 0, 1)
+    elseif kind == "raid" then
+        part(0, 2, 7, 6, 45, 1)
+        part(0, -3, 5, 4, 0, 1)
+    elseif kind == "fruit" then
+        part(0, 1, 9, 9, 0, 5)
+        part(2, -4, 2, 4, 25, 1)
+    elseif kind == "esp" then
+        part(0, 0, 10, 6, 0, 3)
+        part(0, 0, 3, 3, 0, 2)
+    elseif kind == "config" then
+        part(0, 0, 8, 8, 45, 2)
+        part(0, 0, 4, 4, 45, 1)
+    else
+        part(0, 0, 6, 6, 0, 2)
+    end
 
     return box
 end
