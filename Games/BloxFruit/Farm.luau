@@ -57,38 +57,38 @@ local keyMap = {
 
 local QUESTS = {
     [1] = {
-        { lo = 1, hi = 9, mon = "Bandit", quest = "BanditQuest1", idx = 1, npc = Vector3.new(1060, 16, 1547), mob = Vector3.new(1085, 16, 1545) },
-        { lo = 10, hi = 14, mon = "Monkey", quest = "JungleQuest", idx = 1, npc = Vector3.new(-1598, 37, 153), mob = Vector3.new(-1524, 50, 37) },
-        { lo = 15, hi = 29, mon = "Gorilla", quest = "JungleQuest", idx = 2, npc = Vector3.new(-1598, 37, 153), mob = Vector3.new(-1128, 40, -451) },
-        { lo = 30, hi = 39, mon = "Pirate", quest = "BuggyQuest1", idx = 1, npc = Vector3.new(-1140, 4, 3829), mob = Vector3.new(-1262, 40, 3905) },
-        { lo = 40, hi = 59, mon = "Brute", quest = "BuggyQuest1", idx = 2, npc = Vector3.new(-1140, 4, 3829), mob = Vector3.new(-976, 55, 4304) },
-        { lo = 60, hi = 74, mon = "Desert Bandit", quest = "DesertQuest", idx = 1, npc = Vector3.new(897, 6, 4389), mob = Vector3.new(938, 6, 4470) },
-        { lo = 75, hi = 89, mon = "Desert Officer", quest = "DesertQuest", idx = 2, npc = Vector3.new(897, 6, 4389), mob = Vector3.new(1546, 14, 4384) },
-        { lo = 90, hi = 99, mon = "Snow Bandit", quest = "SnowQuest", idx = 1, npc = Vector3.new(1385, 87, -1298), mob = Vector3.new(1303, 106, -1441) },
-        { lo = 100, hi = 119, mon = "Snowman", quest = "SnowQuest", idx = 2, npc = Vector3.new(1385, 87, -1298), mob = Vector3.new(1180, 106, -1440) },
-        { lo = 120, hi = 149, mon = "Marine", quest = "MarineQuest2", idx = 1, npc = Vector3.new(-4548, 28, -750), mob = Vector3.new(-4505, 20, 4260) },
-        { lo = 150, hi = 174, mon = "Sky Bandit", quest = "SkyQuest", idx = 1, npc = Vector3.new(-4694, 145, 650), mob = Vector3.new(-4970, 145, 730) },
-        { lo = 175, hi = 224, mon = "Prisoner", quest = "PrisonerQuest", idx = 1, npc = Vector3.new(4854, 5, 740), mob = Vector3.new(4854, 5, 740) },
-        { lo = 225, hi = 299, mon = "Gladiator", quest = "ColosseumQuest", idx = 1, npc = Vector3.new(-1417, 16, -3189), mob = Vector3.new(-1428, 7, -3014) },
-        { lo = 300, hi = 374, mon = "Magma Ninja", quest = "MagmaQuest", idx = 1, npc = Vector3.new(-5247, 12, 8504), mob = Vector3.new(-5231, 8, 8504) },
-        { lo = 375, hi = 624, mon = "Fishman", quest = "FishmanQuest", idx = 1, npc = Vector3.new(61107, 1600, 1812), mob = Vector3.new(61150, 20, 1550) },
-        { lo = 625, hi = 699, mon = "Raider", quest = "FountainQuest", idx = 1, npc = Vector3.new(-113, 45, 6920), mob = Vector3.new(5127, 59, 4105) },
+        { lo = 1, hi = 9, mon = "Bandit", quest = "BanditQuest1", idx = 1, mob = Vector3.new(1085, 16, 1545) },
+        { lo = 10, hi = 14, mon = "Monkey", quest = "JungleQuest", idx = 1, mob = Vector3.new(-1524, 50, 37) },
+        { lo = 15, hi = 29, mon = "Gorilla", quest = "JungleQuest", idx = 2, mob = Vector3.new(-1128, 40, -451) },
+        { lo = 30, hi = 39, mon = "Pirate", quest = "BuggyQuest1", idx = 1, mob = Vector3.new(-1262, 40, 3905) },
+        { lo = 40, hi = 59, mon = "Brute", quest = "BuggyQuest1", idx = 2, mob = Vector3.new(-976, 55, 4304) },
+        { lo = 60, hi = 74, mon = "Desert Bandit", quest = "DesertQuest", idx = 1, mob = Vector3.new(938, 6, 4470) },
+        { lo = 75, hi = 89, mon = "Desert Officer", quest = "DesertQuest", idx = 2, mob = Vector3.new(1546, 14, 4384) },
+        { lo = 90, hi = 99, mon = "Snow Bandit", quest = "SnowQuest", idx = 1, mob = Vector3.new(1303, 106, -1441) },
+        { lo = 100, hi = 119, mon = "Snowman", quest = "SnowQuest", idx = 2, mob = Vector3.new(1180, 106, -1440) },
+        { lo = 120, hi = 149, mon = "Marine", quest = "MarineQuest2", idx = 1, mob = Vector3.new(-4505, 20, 4260) },
+        { lo = 150, hi = 174, mon = "Sky Bandit", quest = "SkyQuest", idx = 1, mob = Vector3.new(-4970, 145, 730) },
+        { lo = 175, hi = 224, mon = "Prisoner", quest = "PrisonerQuest", idx = 1, mob = Vector3.new(4854, 5, 740) },
+        { lo = 225, hi = 299, mon = "Gladiator", quest = "ColosseumQuest", idx = 1, mob = Vector3.new(-1428, 7, -3014) },
+        { lo = 300, hi = 374, mon = "Magma Ninja", quest = "MagmaQuest", idx = 1, mob = Vector3.new(-5231, 8, 8504) },
+        { lo = 375, hi = 624, mon = "Fishman", quest = "FishmanQuest", idx = 1, mob = Vector3.new(61150, 20, 1550) },
+        { lo = 625, hi = 699, mon = "Raider", quest = "FountainQuest", idx = 1, mob = Vector3.new(5127, 59, 4105) },
     },
     [2] = {
-        { lo = 700, hi = 874, mon = "Raider", quest = "PirateQuest2", idx = 1, npc = Vector3.new(-113, 45, 6920), mob = Vector3.new(-100, 45, 7000) },
-        { lo = 875, hi = 999, mon = "Mercenary", quest = "GreenZoneQuest", idx = 1, npc = Vector3.new(-2200, 45, 4420), mob = Vector3.new(-2448, 73, -3210) },
-        { lo = 1000, hi = 1124, mon = "Zombie", quest = "GraveyardQuest", idx = 1, npc = Vector3.new(4000, 45, 2000), mob = Vector3.new(4000, 45, 2000) },
-        { lo = 1125, hi = 1249, mon = "Snow Trooper", quest = "SnowMountainQuest", idx = 1, npc = Vector3.new(753, 408, -5274), mob = Vector3.new(753, 408, -5274) },
-        { lo = 1250, hi = 1374, mon = "Magma Ninja", quest = "HotColdQuest", idx = 1, npc = Vector3.new(-6127, 15, -5040), mob = Vector3.new(-6127, 15, -5040) },
-        { lo = 1375, hi = 1499, mon = "Ghost", quest = "CursedShipQuest", idx = 1, npc = Vector3.new(923, 125, 32885), mob = Vector3.new(923, 125, 32885) },
-        { lo = 1500, hi = 1624, mon = "Frost", quest = "IceCastleQuest", idx = 1, npc = Vector3.new(6148, 294, -6741), mob = Vector3.new(6148, 294, -6741) },
-        { lo = 1625, hi = 1749, mon = "Pirate", quest = "ForgottenQuest", idx = 1, npc = Vector3.new(-3032, 317, -10075), mob = Vector3.new(-3032, 317, -10075) },
+        { lo = 700, hi = 874, mon = "Raider", quest = "PirateQuest2", idx = 1, mob = Vector3.new(-100, 45, 7000) },
+        { lo = 875, hi = 999, mon = "Mercenary", quest = "GreenZoneQuest", idx = 1, mob = Vector3.new(-2448, 73, -3210) },
+        { lo = 1000, hi = 1124, mon = "Zombie", quest = "GraveyardQuest", idx = 1, mob = Vector3.new(4000, 45, 2000) },
+        { lo = 1125, hi = 1249, mon = "Snow Trooper", quest = "SnowMountainQuest", idx = 1, mob = Vector3.new(753, 408, -5274) },
+        { lo = 1250, hi = 1374, mon = "Magma Ninja", quest = "HotColdQuest", idx = 1, mob = Vector3.new(-6127, 15, -5040) },
+        { lo = 1375, hi = 1499, mon = "Ghost", quest = "CursedShipQuest", idx = 1, mob = Vector3.new(923, 125, 32885) },
+        { lo = 1500, hi = 1624, mon = "Frost", quest = "IceCastleQuest", idx = 1, mob = Vector3.new(6148, 294, -6741) },
+        { lo = 1625, hi = 1749, mon = "Pirate", quest = "ForgottenQuest", idx = 1, mob = Vector3.new(-3032, 317, -10075) },
     },
     [3] = {
-        { lo = 1750, hi = 1874, mon = "Pirate", quest = "PortTownQuest", idx = 1, npc = Vector3.new(-12463, 331, -7552), mob = Vector3.new(-12463, 331, -7552) },
-        { lo = 1875, hi = 2099, mon = "Raider", quest = "HydraQuest", idx = 1, npc = Vector3.new(5750, 620, -2550), mob = Vector3.new(5800, 620, -2500) },
-        { lo = 2100, hi = 2299, mon = "Guardian", quest = "GreatTreeQuest", idx = 1, npc = Vector3.new(-2750, 700, -4550), mob = Vector3.new(-2700, 700, -4500) },
-        { lo = 2300, hi = 2500, mon = "Tiki", quest = "TikiQuest", idx = 1, npc = Vector3.new(-16550, 30, 950), mob = Vector3.new(-16500, 30, 1000) },
+        { lo = 1750, hi = 1874, mon = "Pirate", quest = "PortTownQuest", idx = 1, mob = Vector3.new(-12463, 331, -7552) },
+        { lo = 1875, hi = 2099, mon = "Raider", quest = "HydraQuest", idx = 1, mob = Vector3.new(5800, 620, -2500) },
+        { lo = 2100, hi = 2299, mon = "Guardian", quest = "GreatTreeQuest", idx = 1, mob = Vector3.new(-2700, 700, -4500) },
+        { lo = 2300, hi = 2500, mon = "Tiki", quest = "TikiQuest", idx = 1, mob = Vector3.new(-16500, 30, 1000) },
     },
 }
 
@@ -162,9 +162,9 @@ end
 
 local function tryAcceptQuest(q)
     if not q then return end
-    Shared.teleportTo(q.npc, State.TweenSpeed)
-    task.wait(0.15)
-    pcall(function() Shared.invokeCommF("StartQuest", q.quest, q.idx) end)
+    Shared.invokeCommF("AbandonQuest")
+    task.wait(0.1)
+    Shared.invokeCommF("StartQuest", q.quest, q.idx)
 end
 
 local function collectStatsList()
@@ -178,6 +178,20 @@ local function collectStatsList()
 end
 
 local started = false
+local fastLoopStarted = false
+
+local function startFastLoop()
+    if fastLoopStarted then return end
+    fastLoopStarted = true
+    task.spawn(function()
+        while true do
+            task.wait(0.01)
+            if State.FastAttack then
+                pcall(Shared.fastAttack)
+            end
+        end
+    end)
+end
 
 local function startLoop(tab)
     if started then return end
@@ -185,6 +199,8 @@ local function startLoop(tab)
     if getgenv().ONYX_FarmLoop then getgenv().ONYX_FarmLoop.alive = false end
     local token = { alive = true }
     getgenv().ONYX_FarmLoop = token
+
+    startFastLoop()
 
     task.spawn(function()
         while token.alive do
@@ -197,15 +213,6 @@ local function startLoop(tab)
 
             if State.AntiAFK then Shared.antiAFK() end
             if handleDeath() then continue end
-
-            local anyActive = State.FastAttack or State.KillAura or State.AutoLevel
-                or State.AutoBoss or State.AutoSea2 or State.AutoSea3
-                or State.AutoStats or State.AutoMastery or State.AutoBone
-                or State.AutoFragment or State.AutoChest
-            if not anyActive then
-                task.wait(0.15)
-                continue
-            end
 
             local char, hrp, hum = Shared.getCharacter()
             if not char or not hrp or not hum then
@@ -221,11 +228,6 @@ local function startLoop(tab)
 
             if State.AutoStats then
                 Shared.autoStats(collectStatsList(), 1)
-            end
-
-            if State.FastAttack then
-                Shared.fastAttack()
-                useSelectedSkills()
             end
 
             if State.KillAura then
@@ -285,7 +287,7 @@ local function startLoop(tab)
                 local questTitle = getCurrentQuestTitle()
                 if not questTitle then
                     tryAcceptQuest(q)
-                    task.wait(0.2)
+                    task.wait(0.25)
                 else
                     local enemies = Shared.getEnemies(hrp.Position, 5000)
                     local target = nil
@@ -310,7 +312,6 @@ local function startLoop(tab)
                             Shared.teleportTo(target.root.Position + Vector3.new(0, 3, 6), State.TweenSpeed)
                         else
                             Shared.attackEnemy(target)
-                            if State.FastAttack then Shared.fastAttack() end
                             useSelectedSkills()
                         end
                     else
