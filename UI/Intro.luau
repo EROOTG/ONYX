@@ -51,7 +51,7 @@ end
 
 local function makeFrame(parent, props)
     local f = Instance.new("Frame")
-    f.BackgroundColor3 = Theme.Colors.Surface
+    f.BackgroundColor3 = Theme.Colors.Glass
     f.BorderSizePixel = 0
     for k, v in pairs(props or {}) do
         if k ~= "Parent" then f[k] = v end
@@ -126,20 +126,20 @@ function Intro:_build()
         Size = UDim2.new(0, Theme.Size.CardWidth * 0.94, 0, Theme.Size.CardHeight * 0.94),
         Position = UDim2.new(0.5, 0, 0.5, 0),
         AnchorPoint = Vector2.new(0.5, 0.5),
-        BackgroundColor3 = Theme.Colors.Surface,
+        BackgroundColor3 = Theme.Colors.Glass,
         BackgroundTransparency = 1,
         ZIndex = 2,
     })
 
     local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, Theme.Size.CardRadius)
+    corner.CornerRadius = UDim.new(0, Theme.Radius.Card)
     corner.Parent = card
 
     local stroke = Instance.new("UIStroke")
     stroke.Thickness = 2
     stroke.Color = Theme.Colors.Accent
     stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    stroke.Transparency = 0
+    stroke.Transparency = 1
     stroke.Parent = card
 
     local strokeGrad = Instance.new("UIGradient")
@@ -151,6 +151,13 @@ function Intro:_build()
     strokeGrad.Rotation = 0
     strokeGrad.Parent = stroke
 
+    local innerStroke = Instance.new("UIStroke")
+    innerStroke.Thickness = 1
+    innerStroke.Color = Color3.fromRGB(255, 255, 255)
+    innerStroke.Transparency = 1
+    innerStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    innerStroke.Parent = card
+
     local shadow = Instance.new("ImageLabel")
     shadow.Name = "Shadow"
     shadow.BackgroundTransparency = 1
@@ -158,15 +165,16 @@ function Intro:_build()
     shadow.ScaleType = Enum.ScaleType.Slice
     shadow.SliceCenter = Rect.new(49, 49, 450, 450)
     shadow.ImageColor3 = Theme.Colors.Shadow
-    shadow.ImageTransparency = 0.72
-    shadow.Size = UDim2.new(1, 32, 1, 32)
-    shadow.Position = UDim2.new(0, -16, 0, -16)
+    shadow.ImageTransparency = 0.45
+    shadow.Size = UDim2.new(1, 36, 1, 36)
+    shadow.Position = UDim2.new(0, -18, 0, -18)
     shadow.ZIndex = 1
     shadow.Parent = card
 
     self.Card = card
     self.Stroke = stroke
     self.StrokeGrad = strokeGrad
+    self.InnerStroke = innerStroke
 
     self:_buildOLogo(card)
 
@@ -270,8 +278,7 @@ function Intro:_build()
     })
     self.VersionLabel = version
 
-    local blur = getBlur()
-    self.Blur = blur
+    self.Blur = getBlur()
 end
 
 function Intro:_buildOLogo(card)
@@ -330,21 +337,21 @@ function Intro:_buildOLogo(card)
     innerCorner.CornerRadius = UDim.new(1, 0)
     innerCorner.Parent = inner
 
-    local innerStroke = Instance.new("UIStroke")
-    innerStroke.Thickness = 1.5
-    innerStroke.Color = Theme.Colors.Accent
-    innerStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    innerStroke.Transparency = 1
-    innerStroke.Parent = inner
+    local innerRingStroke = Instance.new("UIStroke")
+    innerRingStroke.Thickness = 1.5
+    innerRingStroke.Color = Theme.Colors.Accent
+    innerRingStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    innerRingStroke.Transparency = 1
+    innerRingStroke.Parent = inner
 
-    self.InnerStroke = innerStroke
+    self.InnerRingStroke = innerRingStroke
 
     local core = Instance.new("Frame")
     core.Name = "Core"
     core.Size = UDim2.new(0, 16, 0, 16)
     core.AnchorPoint = Vector2.new(0.5, 0.5)
     core.Position = UDim2.new(0.5, 0, 0.5, 0)
-    core.BackgroundColor3 = Theme.Colors.Accent
+    core.BackgroundColor3 = Theme.Colors.AccentLight
     core.BackgroundTransparency = 1
     core.BorderSizePixel = 0
     core.ZIndex = 4
@@ -364,11 +371,13 @@ end
 
 function Intro:_appear()
     tween(self.Blur, { Size = self.BlurSize }, 0.30)
-    tween(self.Backdrop, { BackgroundTransparency = 0.25 }, 0.30)
+    tween(self.Backdrop, { BackgroundTransparency = Theme.Transparency.Backdrop }, 0.30)
     tween(self.Card, {
-        BackgroundTransparency = 0.06,
+        BackgroundTransparency = Theme.Transparency.Glass,
         Size = UDim2.new(0, Theme.Size.CardWidth, 0, Theme.Size.CardHeight),
     }, 0.20, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+    tween(self.Stroke, { Transparency = 0 }, 0.30)
+    tween(self.InnerStroke, { Transparency = 0.65 }, 0.30)
 
     task.delay(0.10, function()
         if not self._alive or self._complete or self._failed then return end
@@ -377,9 +386,9 @@ function Intro:_appear()
         tween(self.StatusLabel,   { TextTransparency = 0 }, 0.25)
         tween(self.PctLabel,      { TextTransparency = 0 }, 0.25)
         tween(self.VersionLabel,  { TextTransparency = 0 }, 0.25)
-        tween(self.RingStroke,  { Transparency = 0 }, 0.30)
-        tween(self.InnerStroke, { Transparency = 0.5 }, 0.30)
-        tween(self.Core,        { BackgroundTransparency = 0 }, 0.30)
+        tween(self.RingStroke,    { Transparency = 0 }, 0.30)
+        tween(self.InnerRingStroke, { Transparency = 0.45 }, 0.30)
+        tween(self.Core,          { BackgroundTransparency = 0 }, 0.30)
     end)
 
     self:_startBorderAnim()
@@ -491,8 +500,9 @@ function Intro:Complete()
     tween(self.PctLabel,     { TextTransparency  = 1 },      0.30)
     tween(self.VersionLabel, { TextTransparency  = 1 },      0.30)
     tween(self.Stroke,       { Transparency = 1 },           0.30)
-    tween(self.RingStroke,   { Transparency = 1 },           0.30)
     tween(self.InnerStroke,  { Transparency = 1 },           0.30)
+    tween(self.RingStroke,   { Transparency = 1 },           0.30)
+    tween(self.InnerRingStroke, { Transparency = 1 },        0.30)
     tween(self.Core,         { BackgroundTransparency = 1 }, 0.30)
     tween(self.Blur,         { Size = 0 },                   0.30)
 
