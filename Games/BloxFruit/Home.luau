@@ -16,16 +16,12 @@ local function getStatValue(name)
     local data = player:FindFirstChild("Data")
     if data then
         local v = data:FindFirstChild(name)
-        if v and v:IsA("ValueBase") then
-            return v.Value
-        end
+        if v and v:IsA("ValueBase") then return v.Value end
     end
     local ls = player:FindFirstChild("leaderstats")
     if ls then
         local v = ls:FindFirstChild(name)
-        if v and v:IsA("ValueBase") then
-            return v.Value
-        end
+        if v and v:IsA("ValueBase") then return v.Value end
     end
     return nil
 end
@@ -76,48 +72,34 @@ local function classifyTool(tool)
             display = fruitChild.Value
         end
         if display == "" or string.lower(display) == "blox fruit" then
-            if tip ~= "" and tip ~= "blox fruit" then
-                display = tool.ToolTip
-            else
-                display = tool.Name
-            end
+            if tip ~= "" and tip ~= "blox fruit" then display = tool.ToolTip else display = tool.Name end
         end
         return "Fruit", display
     end
 
     if gunChild or tip == "gun" or string.find(tip, "gun") then
-        local display = attrName
-        if display == "" then display = tool.Name end
-        return "Gun", display
+        return "Gun", (attrName ~= "" and attrName or tool.Name)
     end
 
     if bladeChild or tip == "sword" or string.find(tip, "sword") then
-        local display = attrName
-        if display == "" then display = tool.Name end
-        return "Sword", display
+        return "Sword", (attrName ~= "" and attrName or tool.Name)
     end
 
     for kw in pairs(GUN_KEYWORDS) do
         if string.find(name, kw) or string.find(tip, kw) then
-            local display = attrName
-            if display == "" then display = tool.Name end
-            return "Gun", display
+            return "Gun", (attrName ~= "" and attrName or tool.Name)
         end
     end
 
     for kw in pairs(SWORD_KEYWORDS) do
         if string.find(name, kw) or string.find(tip, kw) then
-            local display = attrName
-            if display == "" then display = tool.Name end
-            return "Sword", display
+            return "Sword", (attrName ~= "" and attrName or tool.Name)
         end
     end
 
     for kw in pairs(FRUIT_KEYWORDS) do
         if string.find(name, kw) or string.find(tip, kw) then
-            local display = attrName
-            if display == "" then display = tool.Name end
-            return "Fruit", display
+            return "Fruit", (attrName ~= "" and attrName or tool.Name)
         end
     end
 
@@ -126,10 +108,7 @@ end
 
 local function getEquippedTool()
     local char = player.Character
-    if char then
-        local t = char:FindFirstChildOfClass("Tool")
-        if t then return t end
-    end
+    if char then return char:FindFirstChildOfClass("Tool") end
     return nil
 end
 
@@ -145,13 +124,9 @@ local function scanInventory()
             if obj:IsA("Tool") and not seen[obj] then
                 seen[obj] = true
                 local kind, name = classifyTool(obj)
-                if kind == "Gun" then
-                    table.insert(guns, name)
-                elseif kind == "Sword" then
-                    table.insert(swords, name)
-                elseif kind == "Fruit" then
-                    table.insert(fruits, name)
-                end
+                if kind == "Gun" then table.insert(guns, name)
+                elseif kind == "Sword" then table.insert(swords, name)
+                elseif kind == "Fruit" then table.insert(fruits, name) end
             end
         end
     end
@@ -175,9 +150,11 @@ end
 
 return {
     Name = "Home",
+    Icon = "🏠",
     Order = 1,
     Build = function(tab, UI)
         local Theme = UI.Theme
+        local RunService = game:GetService("RunService")
 
         local function makeFrame(parent, props)
             local f = Instance.new("Frame")
@@ -233,7 +210,7 @@ return {
             local s = Instance.new("UIStroke")
             s.Color = color or Theme.Colors.Stroke
             s.Thickness = thickness or 1
-            s.Transparency = trans or 0
+            s.Transparency = trans or Theme.Transparency.Stroke
             s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
             s.Parent = inst
             return s
@@ -242,31 +219,52 @@ return {
         local profileSec = tab:Section("Profile")
         local profileCard = makeFrame(profileSec.Container, {
             Name = "ProfileCard",
-            Size = UDim2.new(1, 0, 0, 126),
-            BackgroundColor3 = Theme.Colors.Surface2,
+            Size = UDim2.new(1, 0, 0, 128),
+            BackgroundColor3 = Color3.fromRGB(26, 34, 52),
+            BackgroundTransparency = 0.12,
+            ClipsDescendants = false,
             ZIndex = 4,
         })
-        round(profileCard, 10)
-        addStroke(profileCard, Theme.Colors.Accent, 1.5, 0.25)
+        round(profileCard, 12)
+        local cardStroke = addStroke(profileCard, Theme.Colors.Accent, 1.5, 0.4)
 
         local cardGrad = Instance.new("UIGradient")
         cardGrad.Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(235, 243, 255)),
-            ColorSequenceKeypoint.new(1, Theme.Colors.Surface2),
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(36, 48, 78)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(22, 29, 46)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 25, 40)),
         })
-        cardGrad.Rotation = 45
+        cardGrad.Rotation = 35
         cardGrad.Parent = profileCard
 
-        local avatarHolder = makeFrame(profileCard, {
-            Name = "AvatarHolder",
-            Size = UDim2.new(0, 84, 0, 84),
-            Position = UDim2.new(0, 16, 0, 21),
-            BackgroundColor3 = Theme.Colors.Surface3,
-            ClipsDescendants = true,
+        local avatarOuter = makeFrame(profileCard, {
+            Name = "AvatarOuter",
+            Size = UDim2.new(0, 88, 0, 88),
+            Position = UDim2.new(0, 16, 0, 20),
+            BackgroundColor3 = Theme.Colors.Glass,
+            BackgroundTransparency = 0.1,
             ZIndex = 5,
         })
-        round(avatarHolder, 42)
-        addStroke(avatarHolder, Theme.Colors.Accent, 2, 0)
+        round(avatarOuter, 44)
+        local avatarRing = addStroke(avatarOuter, Theme.Colors.Accent, 2.5, 0.1)
+        local avatarRingGrad = Instance.new("UIGradient")
+        avatarRingGrad.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Theme.Colors.Accent),
+            ColorSequenceKeypoint.new(0.5, Theme.Colors.AccentLight),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(139, 92, 246)),
+        })
+        avatarRingGrad.Rotation = 30
+        avatarRingGrad.Parent = avatarRing
+
+        local avatarHolder = makeFrame(avatarOuter, {
+            Name = "AvatarHolder",
+            Size = UDim2.new(1, -6, 1, -6),
+            Position = UDim2.new(0, 3, 0, 3),
+            BackgroundColor3 = Theme.Colors.Surface2,
+            ClipsDescendants = true,
+            ZIndex = 6,
+        })
+        round(avatarHolder, 41)
 
         local avatarImg = Instance.new("ImageLabel")
         avatarImg.Name = "Avatar"
@@ -274,38 +272,38 @@ return {
         avatarImg.BackgroundTransparency = 1
         avatarImg.Image = getAvatarImage()
         avatarImg.ScaleType = Enum.ScaleType.Crop
-        avatarImg.ZIndex = 6
+        avatarImg.ZIndex = 7
         avatarImg.Parent = avatarHolder
 
-        local nameLabel = makeLabel(profileCard, {
+        makeLabel(profileCard, {
             Name = "DisplayName",
             Text = player.DisplayName,
-            Size = UDim2.new(1, -140, 0, 24),
-            Position = UDim2.new(0, 114, 0, 14),
+            Size = UDim2.new(1, -180, 0, 24),
+            Position = UDim2.new(0, 118, 0, 14),
             Font = Theme.Font.Bold,
             TextSize = 18,
             TextColor3 = Theme.Colors.Text,
             TextTruncate = Enum.TextTruncate.AtEnd,
-            ZIndex = 5,
+            ZIndex = 6,
         })
 
-        local userLabel = makeLabel(profileCard, {
+        makeLabel(profileCard, {
             Name = "Username",
             Text = "@" .. player.Name .. "  |  ID: " .. tostring(player.UserId),
-            Size = UDim2.new(1, -140, 0, 16),
-            Position = UDim2.new(0, 114, 0, 40),
+            Size = UDim2.new(1, -180, 0, 16),
+            Position = UDim2.new(0, 118, 0, 40),
             TextSize = 12,
             TextColor3 = Theme.Colors.TextDim,
             TextTruncate = Enum.TextTruncate.AtEnd,
-            ZIndex = 5,
+            ZIndex = 6,
         })
 
         local badgeRow = makeFrame(profileCard, {
             Name = "Badges",
-            Size = UDim2.new(1, -130, 0, 24),
-            Position = UDim2.new(0, 114, 0, 66),
+            Size = UDim2.new(1, -130, 0, 26),
+            Position = UDim2.new(0, 118, 0, 66),
             BackgroundTransparency = 1,
-            ZIndex = 5,
+            ZIndex = 6,
         })
 
         local badgeLayout = Instance.new("UIListLayout")
@@ -315,20 +313,24 @@ return {
         badgeLayout.VerticalAlignment = Enum.VerticalAlignment.Center
         badgeLayout.Parent = badgeRow
 
-        local function makeBadge(order, text, bg, fg)
+        local function makeBadge(order, text, bg, fg, strokeColor)
             local pill = makeFrame(badgeRow, {
-                Size = UDim2.new(0, 0, 0, 22),
+                Size = UDim2.new(0, 0, 0, 24),
                 AutomaticSize = Enum.AutomaticSize.X,
                 BackgroundColor3 = bg,
+                BackgroundTransparency = 0,
                 ZIndex = 6,
                 LayoutOrder = order,
             })
-            round(pill, 11)
+            round(pill, 12)
+            if strokeColor then
+                addStroke(pill, strokeColor, 1, 0.35)
+            end
             local pad = Instance.new("UIPadding")
-            pad.PaddingLeft = UDim.new(0, 8)
-            pad.PaddingRight = UDim.new(0, 8)
+            pad.PaddingLeft = UDim.new(0, 10)
+            pad.PaddingRight = UDim.new(0, 10)
             pad.Parent = pill
-            local l = makeLabel(pill, {
+            return makeLabel(pill, {
                 Text = text,
                 Size = UDim2.new(0, 0, 1, 0),
                 AutomaticSize = Enum.AutomaticSize.X,
@@ -337,28 +339,28 @@ return {
                 TextColor3 = fg,
                 ZIndex = 7,
             })
-            return l
         end
 
-        local lvBadge = makeBadge(1, "LV: ...", Theme.Colors.Accent, Theme.Colors.Surface)
-        local ageBadge = makeBadge(2, "AGE: " .. tostring(player.AccountAge) .. "d", Theme.Colors.Surface3, Theme.Colors.TextDim)
-        local fruitBadge = makeBadge(3, "FRUIT: None", Theme.Colors.Surface, Theme.Colors.Accent)
+        local lvBadge = makeBadge(1, "LV: ...", Theme.Colors.Accent, Theme.Colors.Text, nil)
+        local ageBadge = makeBadge(2, "AGE: " .. tostring(player.AccountAge) .. "d", Color3.fromRGB(38, 48, 68), Theme.Colors.TextDim, Theme.Colors.Stroke)
+        local fruitBadge = makeBadge(3, "FRUIT: None", Theme.Colors.DangerBg, Theme.Colors.Danger, Theme.Colors.Danger)
 
         local syncBtn = makeBtn(profileCard, {
             Name = "Sync",
-            Size = UDim2.new(0, 50, 0, 22),
-            Position = UDim2.new(1, -60, 0, 14),
-            BackgroundColor3 = Theme.Colors.Surface,
+            Size = UDim2.new(0, 72, 0, 26),
+            Position = UDim2.new(1, -86, 0, 14),
+            BackgroundColor3 = Theme.Colors.Surface2,
+            BackgroundTransparency = 0.15,
             ZIndex = 7,
         })
-        round(syncBtn, 6)
-        addStroke(syncBtn, Theme.Colors.Stroke, 1, 0.3)
+        round(syncBtn, 8)
+        addStroke(syncBtn, Theme.Colors.StrokeLight, 1, 0.4)
         makeLabel(syncBtn, {
-            Text = "Sync",
+            Text = "↻ Sync",
             Size = UDim2.new(1, 0, 1, 0),
-            TextSize = 11,
+            TextSize = 12,
             Font = Theme.Font.Bold,
-            TextColor3 = Theme.Colors.Accent,
+            TextColor3 = Theme.Colors.Text,
             TextXAlignment = Enum.TextXAlignment.Center,
             ZIndex = 8,
         })
@@ -368,7 +370,7 @@ return {
         local statsSec = tab:Section("Stats")
         local statsRow = makeFrame(statsSec.Container, {
             Name = "StatsRow",
-            Size = UDim2.new(1, 0, 0, 74),
+            Size = UDim2.new(1, 0, 0, 88),
             BackgroundTransparency = 1,
             ZIndex = 4,
         })
@@ -378,20 +380,27 @@ return {
         statsLayout.Padding = UDim.new(0, 8)
         statsLayout.Parent = statsRow
 
-        local function makeStatCard(order, title, accent)
+        local function makeStatCard(order, title, valueColor, subText, borderAccent)
             local card = makeFrame(statsRow, {
                 Size = UDim2.new(0.25, -6, 1, 0),
                 BackgroundColor3 = Theme.Colors.Surface,
+                BackgroundTransparency = 0.18,
                 ZIndex = 5,
                 LayoutOrder = order,
             })
-            round(card, 8)
-            addStroke(card, Theme.Colors.Stroke, 1, 0.3)
+            round(card, 10)
+            addStroke(card, borderAccent and Theme.Colors.Accent or Theme.Colors.Stroke, 1, borderAccent and 0.55 or 0.45)
+
+            local pad = Instance.new("UIPadding")
+            pad.PaddingTop = UDim.new(0, 10)
+            pad.PaddingBottom = UDim.new(0, 10)
+            pad.PaddingLeft = UDim.new(0, 10)
+            pad.PaddingRight = UDim.new(0, 10)
+            pad.Parent = card
 
             makeLabel(card, {
                 Text = title,
-                Size = UDim2.new(1, -12, 0, 16),
-                Position = UDim2.new(0, 8, 0, 8),
+                Size = UDim2.new(1, 0, 0, 14),
                 TextSize = 10,
                 Font = Theme.Font.Bold,
                 TextColor3 = Theme.Colors.TextMuted,
@@ -401,23 +410,33 @@ return {
 
             local val = makeLabel(card, {
                 Text = "...",
-                Size = UDim2.new(1, -12, 0, 24),
-                Position = UDim2.new(0, 8, 0, 28),
-                TextSize = 14,
+                Size = UDim2.new(1, 0, 0, 24),
+                Position = UDim2.new(0, 0, 0, 18),
+                TextSize = 15,
                 Font = Theme.Font.Bold,
-                TextColor3 = accent or Theme.Colors.Text,
+                TextColor3 = valueColor or Theme.Colors.Text,
                 TextXAlignment = Enum.TextXAlignment.Left,
                 TextTruncate = Enum.TextTruncate.AtEnd,
+                ZIndex = 6,
+            })
+
+            makeLabel(card, {
+                Text = subText,
+                Size = UDim2.new(1, 0, 0, 14),
+                Position = UDim2.new(0, 0, 0, 48),
+                TextSize = 10,
+                TextColor3 = Theme.Colors.TextMuted,
+                TextXAlignment = Enum.TextXAlignment.Left,
                 ZIndex = 6,
             })
 
             return val
         end
 
-        local beliVal = makeStatCard(1, "BELI", Theme.Colors.Success)
-        local fragVal = makeStatCard(2, "FRAGMENTS", Theme.Colors.Accent)
-        local lvVal = makeStatCard(3, "LEVEL", Theme.Colors.Text)
-        local ageVal = makeStatCard(4, "ACCOUNT AGE", Theme.Colors.TextDim)
+        local beliVal = makeStatCard(1, "BELI", Theme.Colors.Success, "$ Beli", true)
+        local fragVal = makeStatCard(2, "FRAGMENTS", Theme.Colors.AccentLight, "◆ Fragments", true)
+        local lvVal = makeStatCard(3, "LEVEL", Theme.Colors.Text, "☆ Level", false)
+        local ageVal = makeStatCard(4, "ACCOUNT AGE", Theme.Colors.Text, "▤ Account Age", false)
 
         statsSec:AddRow({ Instance = statsRow })
 
@@ -426,16 +445,17 @@ return {
         local function makeWrappedRow(order, title)
             local row = makeFrame(invSec.Container, {
                 Name = "Row_" .. title,
-                Size = UDim2.new(1, 0, 0, 30),
+                Size = UDim2.new(1, 0, 0, 32),
                 AutomaticSize = Enum.AutomaticSize.Y,
                 BackgroundColor3 = Theme.Colors.Surface2,
+                BackgroundTransparency = 0.25,
                 ZIndex = 4,
                 LayoutOrder = order,
             })
-            round(row, 6)
+            round(row, 8)
             local pad = Instance.new("UIPadding")
-            pad.PaddingTop = UDim.new(0, 7)
-            pad.PaddingBottom = UDim.new(0, 7)
+            pad.PaddingTop = UDim.new(0, 8)
+            pad.PaddingBottom = UDim.new(0, 8)
             pad.PaddingLeft = UDim.new(0, 10)
             pad.PaddingRight = UDim.new(0, 10)
             pad.Parent = row
@@ -448,7 +468,7 @@ return {
 
             makeLabel(row, {
                 Text = title,
-                Size = UDim2.new(0, 96, 0, 16),
+                Size = UDim2.new(0, 106, 0, 16),
                 TextSize = 12,
                 Font = Theme.Font.Bold,
                 TextColor3 = Theme.Colors.Text,
@@ -457,9 +477,9 @@ return {
                 LayoutOrder = 1,
             })
 
-            local val = makeLabel(row, {
+            return makeLabel(row, {
                 Text = "...",
-                Size = UDim2.new(1, -108, 0, 16),
+                Size = UDim2.new(1, -118, 0, 16),
                 AutomaticSize = Enum.AutomaticSize.Y,
                 TextSize = 12,
                 Font = Theme.Font.Medium,
@@ -469,12 +489,10 @@ return {
                 ZIndex = 5,
                 LayoutOrder = 2,
             })
-
-            return val
         end
 
         local equippedVal = makeWrappedRow(1, "Equipped Fruit")
-        equippedVal.TextColor3 = Theme.Colors.Accent
+        equippedVal.TextColor3 = Theme.Colors.AccentLight
         equippedVal.Font = Theme.Font.Bold
 
         local gunsVal = makeWrappedRow(2, "Guns")
@@ -487,14 +505,15 @@ return {
             Size = UDim2.new(1, 0, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundColor3 = Theme.Colors.Surface2,
+            BackgroundTransparency = 0.22,
             ZIndex = 4,
         })
-        round(aboutCard, 8)
-        addStroke(aboutCard, Theme.Colors.Stroke, 1, 0.3)
+        round(aboutCard, 10)
+        addStroke(aboutCard, Theme.Colors.Stroke, 1, 0.45)
 
         local aboutPad = Instance.new("UIPadding")
-        aboutPad.PaddingTop = UDim.new(0, 10)
-        aboutPad.PaddingBottom = UDim.new(0, 10)
+        aboutPad.PaddingTop = UDim.new(0, 12)
+        aboutPad.PaddingBottom = UDim.new(0, 12)
         aboutPad.PaddingLeft = UDim.new(0, 12)
         aboutPad.PaddingRight = UDim.new(0, 12)
         aboutPad.Parent = aboutCard
@@ -509,13 +528,13 @@ return {
             Size = UDim2.new(1, 0, 0, 22),
             Font = Theme.Font.Bold,
             TextSize = 15,
-            TextColor3 = Theme.Colors.Accent,
+            TextColor3 = Theme.Colors.AccentLight,
             ZIndex = 5,
             LayoutOrder = 1,
         })
 
         makeLabel(aboutCard, {
-            Text = "Modular script framework with auto-tab discovery, light animated UI, blur loading intro, draggable floating toggle and clean element library.",
+            Text = "Modular script framework with Dark Glass UI, auto-tab discovery, blue sweep border, blur loading intro, draggable floating toggle and clean element library.",
             Size = UDim2.new(1, 0, 0, 32),
             AutomaticSize = Enum.AutomaticSize.Y,
             TextSize = 12,
@@ -527,11 +546,11 @@ return {
         })
 
         local features = {
-            "- Auto-discovers tabs from Games/BloxFruit/*.luau",
-            "- Animated blue border sweep and blur Intro",
-            "- RightShift hotkey and draggable floating button",
-            "- Elements: Button, Toggle, Slider, Dropdown, Input, Keybind, Label",
-            "- Modules: Home, Farm, Raid, Fruit, ESP, Config",
+            "• Auto-discovers tabs from Games/BloxFruit/*.luau",
+            "• Animated blue border sweep and blur Intro",
+            "• Draggable floating toggle + minimize to pill",
+            "• Elements: Button, Toggle, Slider, Dropdown, Input, Keybind, Label",
+            "• Modules: Home, Farm, Boss, Material, Sea Events, Raid, Teleport, Misc, Config",
         }
 
         for i, feat in ipairs(features) do
@@ -574,9 +593,7 @@ return {
             local eqFruit = "None"
             if eq then
                 local kind, display = classifyTool(eq)
-                if kind == "Fruit" then
-                    eqFruit = display
-                end
+                if kind == "Fruit" then eqFruit = display end
             end
             equippedVal.Text = eqFruit
             fruitBadge.Text = "FRUIT: " .. eqFruit
