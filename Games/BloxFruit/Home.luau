@@ -363,31 +363,6 @@ return {
             ZIndex = 8,
         })
 
-        local redeemSec = tab:Section("Redeem Code")
-        local codes = {
-            "JULYUPDATE_RESET", "staffbattle", "Sub2CaptainMaui",
-            "SUB2GAMERROBOT_RESET1", "KittGaming", "Sub2Fer999",
-            "Enyu_is_Pro", "Magicbus", "ENYU_IS_PRO", "FUDD10",
-            "BIGNEWS", "THEGREATACE", "SUB2GAMERROBOT_EXP1",
-            "STRAWHATMAIME", "SUB2OFFICIALNOOBIE", "SUB2NOOBMASTER123",
-            "SUB2DAIGROCK", "AXIORE", "TANTAIGAMIMG", "STRAWHATMAINE",
-            "JCWK", "FUDD10_V2", "MAGICBIS", "TY_FOR_WATCHING",
-            "STARCODEHEO", "Chandler", "fudd10", "fudd10_V2", "KITT_RESET",
-        }
-
-        UI.Element.Button.new(redeemSec, {
-            Name = "Redeem All Codes",
-            Callback = function()
-                local Remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
-                local Redeem = Remotes and Remotes:FindFirstChild("Redeem")
-                if not Redeem then return end
-                for _, code in ipairs(codes) do
-                    pcall(function() Redeem:InvokeServer(code) end)
-                    task.wait(0.15)
-                end
-            end,
-        })
-
         profileSec:AddRow({ Instance = profileCard })
 
         local statsSec = tab:Section("Stats")
@@ -521,6 +496,47 @@ return {
         local gunsVal = makeWrappedRow(2, "Guns")
         local swordsVal = makeWrappedRow(3, "Swords")
         local fruitsVal = makeWrappedRow(4, "Fruits")
+
+        local redeemSec = tab:Section("Redeem Code")
+        local codes = {
+            "JULYUPDATE_RESET", "staffbattle", "Sub2CaptainMaui",
+            "SUB2GAMERROBOT_RESET1", "KittGaming", "Sub2Fer999",
+            "Enyu_is_Pro", "Magicbus", "ENYU_IS_PRO", "FUDD10",
+            "BIGNEWS", "THEGREATACE", "SUB2GAMERROBOT_EXP1",
+            "STRAWHATMAIME", "SUB2OFFICIALNOOBIE", "SUB2NOOBMASTER123",
+            "SUB2DAIGROCK", "AXIORE", "TANTAIGAMIMG", "STRAWHATMAINE",
+            "JCWK", "FUDD10_V2", "MAGICBIS", "TY_FOR_WATCHING",
+            "STARCODEHEO", "Chandler", "fudd10", "fudd10_V2", "KITT_RESET",
+        }
+
+        local redeemLabel = UI.Element.Label.new(redeemSec, {
+            Name = "Status",
+            Value = "Ready (" .. tostring(#codes) .. " codes)",
+        })
+
+        UI.Element.Button.new(redeemSec, {
+            Name = "Redeem Code",
+            Callback = function()
+                local ReplicatedStorage = game:GetService("ReplicatedStorage")
+                local Remotes = ReplicatedStorage:FindFirstChild("Remotes")
+                local Redeem = Remotes and Remotes:FindFirstChild("Redeem")
+                local CommF = Remotes and Remotes:FindFirstChild("CommF_")
+                local done = 0
+                for _, code in ipairs(codes) do
+                    pcall(function()
+                        if Redeem then
+                            Redeem:InvokeServer(code)
+                        elseif CommF then
+                            CommF_:InvokeServer("Redeem", code)
+                        end
+                    end)
+                    done = done + 1
+                    redeemLabel:Set("Redeeming " .. tostring(done) .. "/" .. tostring(#codes))
+                    task.wait(0.15)
+                end
+                redeemLabel:Set("Done (" .. tostring(done) .. " codes)")
+            end,
+        })
 
         local aboutSec = tab:Section("About ONYX")
         local aboutCard = makeFrame(aboutSec.Container, {
