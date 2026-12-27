@@ -9,7 +9,7 @@ local Players = game:GetService("Players")
 local Intro = {}
 Intro.__index = Intro
 
-local DEFAULT_LOGO = "rbxassetid://84913670264790"
+local DEFAULT_LOGO = Effects.LOGO_ID
 
 local function getGuiParent()
     if gethui then
@@ -134,34 +134,8 @@ function Intro:_build()
     slot.Parent = card
     self.LogoSlot = slot
 
-    local logo = Instance.new("ImageLabel")
-    logo.Name = "Logo"
-    logo.Size = UDim2.new(1, 0, 1, 0)
-    logo.BackgroundTransparency = 1
-    logo.Image = self.Logo
-    logo.ScaleType = Enum.ScaleType.Fit
-    logo.ImageTransparency = 1
-    logo.ZIndex = 4
-    logo.Parent = slot
-    self.LogoImage = logo
-
-    task.spawn(function()
-        pcall(function() ContentProvider:PreloadAsync({ logo }) end)
-        task.wait(0.25)
-        if not self._alive then return end
-        local loaded = logo.IsLoaded and logo.ImageRectSize.Magnitude > 0
-        if not loaded then
-            pcall(function() logo:Destroy() end)
-            self.LogoImage = nil
-            local diamond = Effects.buildDiamondLogo(slot, 92, 4)
-            diamond.BackgroundTransparency = 1
-            self.DiamondLogo = diamond
-            if diamond:FindFirstChild("OnyxLogo") then end
-            Effects.tween(diamond, { BackgroundTransparency = 0.15 }, 0.25)
-            local g = diamond:FindFirstChildOfClass("UIStroke")
-            if g then Effects.tween(g, { Transparency = 0.15 }, 0.25) end
-        end
-    end)
+    local logoHolder, logoImg = Effects.buildLogo(slot, 92, 4, self.Logo)
+    self.LogoImage = logoImg
 
     local title = makeText(card, {
         Name = "Title",
